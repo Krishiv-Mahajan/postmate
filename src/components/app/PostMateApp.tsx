@@ -26,6 +26,8 @@ interface Draft {
   body: string;
   verify_status: "unverified" | "ok" | "failed" | "blocked";
   status: string;
+  source_map_json: string;
+  cut_list_json: string;
   created_at: string;
 }
 
@@ -314,6 +316,12 @@ export function PostMateApp() {
     }
   };
 
+  const labelForSource = (id: string) => {
+    const source = sources.find((s) => s.id === id);
+    if (!source) return id;
+    return source.label ?? id;
+  };
+
   const filtered = interviews.filter((i) =>
     search.trim() ? (i.notes_digest ?? "").toLowerCase().includes(search.toLowerCase()) : true
   );
@@ -552,6 +560,7 @@ export function PostMateApp() {
                     Prism {Math.round(ranked[d.id].confidence * 100)}% · {ranked[d.id].summary}
                   </p>
                 )}
+                <SourceMap sourceMapJson={d.source_map_json} labelFor={labelForSource} defaultOpen={d.id === drafts[0]?.id} />
                 <div className="mt-3 flex gap-2">
                   <button onClick={() => copyDraft(d.body)} className="rounded-lg bg-navy px-3 py-2 text-xs text-cream">
                     Copy
@@ -658,6 +667,47 @@ export function PostMateApp() {
           ))}
         </ul>
       </nav>
+    </div>
+  );
+}
+
+/**
+ * The source map, shown rather than claimed: each sentence of the draft and the
+ * turn or page block it came from. This is the sentence a judge can check.
+ */
+function SourceMap({
+  sourceMapJson,
+  labelFor,
+  defaultOpen = false,
+}: {
+  sourceMapJson: string;
+  labelFor: (id: string) => string;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  let entries: Array<{ sentence: string; sourceIds: string[]; coverage: number }> = [];
+  try {
+    entries = JSON.parse(sourceMapJson || "[]");
+  } catch {
+    entries = [];
+  }
+  if (entries.length === 0) return null;
+
+  return (
+    <div className="mt-2">
+      <button onClick={() => setOpen((v) => !v)} className="text-[11px] uppercase tracking-wider text-muted underline">
+        {open ? "hide where this came from" : `where this came from (${entries.length})`}
+      </button>
+      {open && (
+        <ul className="mt-2 space-y-1 border-l-2 border-cream-border pl-3">
+          {entries.map((entry, index) => (
+            <li key={index} className="text-[11px] leading-snug text-muted">
+              <span className="text-navy">&ldquo;{entry.sentence.slice(0, 90)}&rdquo;</span>
+              <span> — {entry.sourceIds.length ? entry.sourceIds.map(labelFor).join(", ") : "no source"}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
