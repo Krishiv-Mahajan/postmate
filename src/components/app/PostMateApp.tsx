@@ -281,7 +281,10 @@ export function PostMateApp() {
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-cream text-navy">
       <header className="sticky top-0 z-10 border-b border-cream-border bg-cream/95 px-5 py-3 backdrop-blur">
         <div className="flex items-center justify-between">
-          <span className="font-serif text-lg tracking-tight">PostMate</span>
+          <span className="flex items-baseline gap-2">
+            <span className="font-serif text-lg tracking-tight">PostMate</span>
+            {profile && <span className="text-[11px] text-muted">{profile.name.split(" ")[0]}</span>}
+          </span>
           <span
             className={`rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider ${
               health?.mode === "live" ? "bg-sage-tint text-sage" : "bg-marigold-tint text-marigold-deep"
@@ -297,9 +300,7 @@ export function PostMateApp() {
         {tab === "home" && (
           <section className="space-y-5">
             <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-muted">
-                {profile ? `tonight, ${profile.call_time_local} ${profile.timezone.split("/").pop()?.replace("_", " ")}` : "tonight"}
-              </p>
+              <p className="text-xs uppercase tracking-[0.18em] text-muted">tonight</p>
               <h1 className="mt-1 font-serif text-2xl leading-tight">
                 {scheduled ? "Your call is set" : "No call scheduled yet"}
               </h1>
