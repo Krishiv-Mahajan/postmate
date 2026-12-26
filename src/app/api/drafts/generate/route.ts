@@ -27,8 +27,9 @@ export async function POST(req: Request) {
     const sources = buildSourcesForInterview(interview);
     const result = await generateGroundedDrafts({ sources });
 
+    let replaced = 0;
     if (parsed.data.persist) {
-      const replaced = clearDraftsForInterview(interview.id);
+      replaced = clearDraftsForInterview(interview.id);
       for (const draft of result.drafts) {
         insertDraft({
           interviewId: interview.id,
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
         sourceMap: d.verify.sourceMap,
         characters: d.body.length,
       })),
-      replacedPreviousDrafts: parsed.data.persist ? true : false,
+      replacedPreviousDrafts: replaced,
       cutList: result.cutList,
       warnings: result.warnings,
       labelled: result.mode === "live" ? "live model" : "demo mode: no model called",

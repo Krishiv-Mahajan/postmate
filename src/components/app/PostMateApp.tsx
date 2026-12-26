@@ -297,7 +297,9 @@ export function PostMateApp() {
         {tab === "home" && (
           <section className="space-y-5">
             <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-muted">tonight</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-muted">
+                {profile ? `tonight, ${profile.call_time_local} ${profile.timezone.split("/").pop()?.replace("_", " ")}` : "tonight"}
+              </p>
               <h1 className="mt-1 font-serif text-2xl leading-tight">
                 {scheduled ? "Your call is set" : "No call scheduled yet"}
               </h1>
