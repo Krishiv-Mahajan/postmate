@@ -311,12 +311,49 @@ export async function generateGroundedDrafts(params: {
     warnings.push("No model drafts survived; these are assembled verbatim from your own sentences.");
   }
 
+  // A model asked for four drafts sometimes returns two, or only LinkedIn. Top up
+  // from the person's own sentences so the inbox always has an X option, and
+  // never leave a platform empty because the model felt like it.
+  const platforms = new Set(drafts.filter((d) => d.status === "ok").map((d) => d.platform));
+  if (drafts.length > 0 && (platforms.size < 2 || drafts.length < 3)) {
+    for (const fallback of buildDeterministicDrafts(params.sources)) {
+      if (drafts.length >= 4) break;
+      const duplicate = drafts.some(
+        (d) => d.body.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() === fallback.content.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+      );
+      if (duplicate) continue;
+      const verify = verifyDraft({ draftText: fallback.content, sources: params.sources });
+      drafts.push({
+        platform: fallback.platform,
+        title: fallback.title,
+        body: fallback.content,
+        verify,
+        status: verify.ok ? "ok" : "blocked",
+        attempts: 1,
+        storyIndex: 0,
+      });
+    }
+  }
+
+  // A model asked for four drafts often returns the same sentences rearranged.
+  // Near-duplicates are noise in an inbox, so identical bodies collapse and the
+  // set is capped. Nothing is dropped that differs.
+  const seen = new Set<string>();
+  const unique: GeneratedDraft[] = [];
+  for (const draft of drafts) {
+    const key = draft.body.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(draft);
+    if (unique.length >= 6) break;
+  }
+
   return {
     mode: "live",
     provider: cfg.llmModel,
     stories,
-    drafts,
-    cutList: drafts[0]?.verify.unused ?? [],
+    drafts: unique,
+    cutList: unique[0]?.verify.unused ?? [],
     warnings,
   };
 }
