@@ -2,7 +2,7 @@
 
 PostMate is a **voice-first posting journal** built for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)**. Turn a 1-minute spoken reflection about real work or learning—naturally code-mixed in English/Hinglish—into fact-grounded, short **LinkedIn** and **X** drafts, translate them with Mayura, listen with Bulbul, rank variants with Prism, polish by voice with Dictate, and optionally pull in handwritten notes via Document AI.
 
-No auto-posting. No outbound calls. No paid cloud databases. Your journal stays in browser `localStorage`, and Sarvam API keys stay strictly on the server.
+No auto-posting. Outbound calls are placed by the server and gated on telephony being configured (see README). Storage is SQLite on one box, not `localStorage`, because a call is placed by the server and lands on a webhook later. Sarvam API keys stay strictly on the server.
 
 ## Core Principles
 

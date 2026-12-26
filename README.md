@@ -1,64 +1,129 @@
 # PostMate
 
-> A voice-first posting journal for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)**.
+A voice agent calls you at the time you choose, asks what you actually did today, and turns your answer — plus a photographed page of your own handwritten notes — into LinkedIn and X drafts built only from your own words.
 
-Turn a 1-minute spoken reflection about your real work or learning—naturally code-mixed in English and Hinglish—into fact-grounded, short **LinkedIn** and **X** drafts, translate across Indian languages, listen before sharing, rank variants, and keep a private local draft journal.
+Built for the **Sarvam Year-End Hackathon**, Post More Online track, Dec 2026.
 
-## Features & Verified Sarvam AI Integrations
+The one line: **every word in a draft is traceable to something you said or wrote, and the app shows you the trace.**
 
-- **1-Minute Voice Interview (Saaras `saaras:v4`)**: 3 × 20s prompt segments keep every recording safely inside Saaras's 30s synchronous REST limit while preserving Hinglish (`mode: "codemix"`). Includes mic-free synthetic sample loaders.
-- **Fact-Grounded Drafts (`sarvam-105b`)**: Generates 2 LinkedIn + 2 X drafts anchored strictly in your transcript and optional notes—zero invented metrics or corporate hype.
-- **Colloquial & Code-Mixed Translation (`mayura:v1`)**: Translates drafts across 11 Indian languages in `code-mixed`, `modern-colloquial`, or `formal` style (native or Roman script), auto-chunked under Mayura's 1,000-character limit.
-- **Spoken Draft Preview (`bulbul:v4-flash`)**: Listen to your draft or translation via Bulbul TTS WAV output (with a clearly labeled browser Web Speech preview in Demo Mode).
-- **Voice Editing (`dictate-v1`)**: Record a short spoken instruction to polish the selected draft via `/v2/dictate`.
-- **Variant Ranking (`sarvam-prism`)**: Evaluates factual groundedness, hook clarity, Hinglish naturalness, and LinkedIn vs. X fit via `/v2/systemone`.
-- **Handwritten Note Intake (`doc-ai/v1/job/parse`)**: Upload a photo or PDF of handwritten notes to merge into your reflection.
-- **Local Draft Journal & `.srt` Caption Export**: Private `localStorage` journal with search, status filters, JSON export, and client-side `.srt` caption download.
+---
 
-### Honest Scope Notes
-- **Voice Agents (Samvaad)** are documented in [`docs/api-matrix.md`](docs/api-matrix.md) as deferred so PostMate makes zero outbound calls and requires no telephony/org provisioning.
-- **Content Studio** has no public REST endpoint in Sarvam docs; `.srt` captions are generated locally in the browser and labeled accordingly.
-- **No Auto-Posting**: Copy and manual share intents only.
+## What it does
 
-## Getting Started
+1. **You pick a time.** The schedule lives in PostMate's own database, because instant outbound calls have no `scheduled_for` field: a due row is claimed atomically and then dialled once.
+2. **Optionally photograph a page of notes.** Document AI parses it before the call, and the agent gets a short digest plus three questions, so it asks *"you wrote leader election flapping — kya hua tha?"* instead of *"what did you do today?"*.
+3. **The agent calls.** Hinglish, 2–5 minutes, one question at a time, no suggestions and no writing during the call. It is collecting, not composing.
+4. **The transcript comes back in the language you spoke.** The webhook transcript is English-only by design, so the real transcript is fetched from Analytics with the `interaction_id`.
+5. **Drafts are written from a closed source set** — your turns and your page, nothing else — and then **checked in code**: any word or number that is not in the sources fails the draft. A failure is retried once with the offending tokens as feedback, then shown as blocked.
+6. **You approve, copy, and post it yourself.** Nothing posts automatically, and the app says why.
 
-### 1. Install dependencies
+## The flow, with the products
+
+| # | Stage | Product | Endpoint |
+|---|---|---|---|
+| 1 | Profile: languages, platforms, call time | — | — |
+| 2 | Photograph a page of notes | Document AI (Sarvam Vision) | `POST /doc-ai/v1/job/parse` |
+| 3 | Poll the parse job | — | `GET /doc-ai/v1/job/{id}/status`, `/results` |
+| 4 | Page → digest + 3 questions | server-side, deterministic | — |
+| 5 | Place the call when due | Voice Agents | `POST /api/outbounds/v1/orgs/{org}/workspaces/{ws}/outbounds` |
+| 6 | The conversation | Voice Agents (Saaras ASR + Bulbul TTS) | inside the agent |
+| 7 | Outcome arrives | Voice Agents webhook | `POST /api/calls/webhook` |
+| 8 | Real transcript, real language | Analytics | `GET /api/analytics/v1/{org}/{ws}/{app}/transcripts/{id}` |
+| 9 | Extract stories with quotes | Sarvam 105B | `POST /v2/chat/completions` |
+| 10 | Verify: zero insertions, number check, cut list | local code | `POST /api/drafts/verify` |
+| 11 | Drafts, then rank | Sarvam 105B, Prism | `/v2/chat/completions`, `/v2/systemone` |
+| 12 | Second language | Mayura | `POST /translate` |
+| 13 | Spoken preview | Bulbul | `POST /text-to-speech` |
+| 14 | Voice edits | Dictate | `POST /v2/dictate` |
+
+## The grounding rule, and what it costs
+
+`source_set = your transcript turns + your parsed page blocks`. Nothing else.
+
+- **Zero insertions.** Every token in a draft must appear in the source set, normalised for case and punctuation. Order does not matter: a moved sentence is grounded, a paraphrased word is not.
+- **Numbers are checked separately and verbatim.** An invented metric is the most common hallucination in a "what I did today" post, and the first thing a judge tries.
+- **The cut list is the same diff, read the other way.** Source sentences the drafts did not use are shown back to you: *"anything here you want back?"*
+- **Every draft carries a source map**, sentence to source id.
+- **Two strikes, then blocked.** Never a silent pass, never a model checking its own work.
+
+This has an honest consequence: **a draft can only select, order and trim your own sentences.** That is the promise, not a limitation we hid — the drafting instruction asks for editorial judgement over selection, never for rewriting. If a draft reads like your sentences arranged rather than a fluent essay, that is the rule working.
+
+## What is live, what is blocked, what is demo
+
+Dated 26 Dec 2026, and enforced in the UI (one badge, driven by the server's own health):
+
+| State | Meaning |
+|---|---|
+| **live** | A real Sarvam request with a real key. Verified: `sarvam-105b` chat completions, Document AI parse (create → poll → results), 105B story extraction and drafting, and the grounding check on the result. |
+| **blocked** | The outbound call path is implemented and refuses to pretend. Without `VOICE_AGENTS_*` it returns demo mode, puts the interview back to `scheduled`, and the home screen names the missing variables. |
+| **demo mode** | No key. Every model screen says demo, drafts are assembled from your own sentences (so the grounding check genuinely passes), and nothing is labelled live. |
+
+Nothing in this repo calls a recording a phone call, or a mock a live run.
+
+## Architecture, briefly
+
+- **Next.js 15 App Router**, TypeScript strict, Tailwind 4, Vitest. 75 tests.
+- **SQLite through Node's built-in `node:sqlite`** — no native build, no paid database. One box with a disk (Railway/Render/Fly free tier with a volume, or a laptop). The call is placed by a server process and lands on a webhook minutes later, so the schedule cannot live in `localStorage`. Swapping to Postgres is one file: `src/lib/db/index.ts`.
+- **Duplicate-call prevention, two independent layers.** `BEGIN IMMEDIATE` plus a guarded `UPDATE` claims a due job exactly once; a call can only leave `scheduled` through a single conditional `UPDATE`; and one interview per (profile, scheduled slot) by unique key. Tested with two scheduler ticks in a row: one dial.
+- **The webhook is a notification, not trusted content.** HMAC-SHA256 over `{timestamp}.{raw body}` when `VOICE_WEBHOOK_SECRET` is set, timestamp tolerance included. Without a secret the delivery is cross-checked by fetching the transcript with our own key and matching the `attempt_id` we recorded when dialling. Repeats are ignored by attempt + status + body hash. It returns fast and does the transcript work after the response.
+- **Spend guard.** `api_calls` records every call's cost; `CALL_SPEND_LIMIT_PAISE` refuses new dials over the limit.
+- **Keys never reach the client.** Every Sarvam call is a route handler.
+
+## Setup
 
 ```bash
 npm install
-```
-
-### 2. Configure environment (optional)
-
-PostMate works out of the box in **Demo Mode** without any API key. To enable live Sarvam AI calls:
-
-```bash
-cp .env.example .env.local
-# Edit .env.local and set SARVAM_API_KEY=...
-```
-
-Never commit `.env.local` or expose `SARVAM_API_KEY` to client code.
-
-### 3. Run locally
-
-```bash
+cp .env.example .env.local     # SARVAM_API_KEY, optional VOICE_AGENTS_*
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Runs and tests green with no key at all. A key dropped into `.env.local` lights it up; `GET /api/health` says which mode you are in.
 
-## Quality Checks
-
-```bash
-npm test        # Vitest unit & route handler tests
-npm run typecheck
-npm run lint
-npm run build
+```
+GET  /api/health                 mode, models, guard status
+GET  /api/interviews             list + profile + telephony status
+POST /api/interviews             schedule the next call (timezone-aware)
+GET  /api/interviews/:id         transcript, sources, drafts
+POST /api/notes                  upload a page -> parse job (wait=1 polls inline)
+GET  /api/notes/:id              poll the parse job
+POST /api/calls/outbound         place one call, exactly once
+POST /api/calls/webhook          call outcome (signature-checked when configured)
+POST|GET /api/scheduler/tick     claim due calls; protect with SCHEDULER_TOKEN
+POST /api/drafts/generate        stories -> drafts -> verification
+POST /api/drafts/verify          check any draft against the sources
+POST /api/generate|translate|tts|dictate|rank|transcribe|ocr   model routes
 ```
 
-## Documentation
+Cron: hit `/api/scheduler/tick` every minute (Vercel cron on a paid plan, cron-job.org, or a Railway/Fly scheduled task) with `x-postmate-scheduler-token`.
 
-- [`docs/architecture.md`](docs/architecture.md)
-- [`docs/api-matrix.md`](docs/api-matrix.md)
-- [`docs/design-system.md`](docs/design-system.md)
-- [`docs/demo-and-deployment.md`](docs/demo-and-deployment.md) — 2-minute demo script, local live mode, and public deployment spending guard
+## Limits we hit, and how we handled them
+
+- **Instant outbound has no scheduled time.** The schedule is ours: `jobs.run_at`, an atomic claim, then the call.
+- **The webhook transcript is English.** Analytics is the source for anything the user reads; the webhook is status only.
+- **Document AI is a job, not a response.** Create → poll → results, with `Idempotency-Key` so a retry does not create a second job. Results are kept 8 days, so the text is copied into our database immediately.
+- **Parse takes one language per job** and has no documented code-mixed OCR mode. Our own test page came back with one Latin line losing its last word and the Devanagari line reading `आज कआ काम` for `आज का काम`. So the README says it rather than claiming clean bilingual OCR.
+- **Saaras REST caps at 30s**, Mayura at 1,000 characters, Bulbul at 2,500: chunked by sentence and rejoined.
+- **Bulbul returns no timings**, which is why captions would need Saaras word timings. That is the first thing we cut.
+
+## What we did not build
+
+Auto-posting (Instagram's API needs a Business account, LinkedIn has no future-dated post — the share sheet is the honest answer) · dubbing and captioned clips · the weekly recap (it is on the cut list and the Journal says so) · a voice-note editor in the new UI (the Dictate route exists and is wired, the screen is not built).
+
+## The 90 second demo
+
+| Time | On screen | What it proves |
+|---|---|---|
+| 0:00–0:08 | "PostMate phones you at 9pm, asks what you actually did, and writes the post from your own words." | the product in one breath |
+| 0:08–0:22 | A real handwritten page goes in. Blocks appear beside the page, layout tags visible. | Sarvam Vision reads handwriting |
+| 0:22–0:42 | The call, playing live: the agent asks about the thing on the page. Him answering. | the page changed the interview |
+| 0:42–0:55 | The interview row flips to connected: duration, transcript turns, language tag. | a real call, not a recording |
+| 0:55–1:15 | Drafts, with a hovered sentence highlighting its source turn, then the cut list. | grounding is checkable |
+| 1:15–1:30 | Spoken preview, Roman Hindi beside it, then Copy with "nothing is posted for you". | the last mile is honest |
+
+On-screen caption throughout: **live call, date, attempt id** — or, when telephony is not approved, **browser/terminal session, same agent, telephony pending**.
+
+## Quality
+
+```bash
+npm run typecheck && npm test && npm run build
+```

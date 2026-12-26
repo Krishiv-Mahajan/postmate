@@ -473,7 +473,7 @@ export function PostMateApp() {
             <p className="text-sm text-muted">
               {drafts.length === 0
                 ? "Nothing yet. Drafts appear here after an interview, and every one carries the words it came from."
-                : `${drafts.length} drafts, each checked against the transcript before you saw it.`}
+                : `${drafts.length} drafts. Your sentences, chosen and ordered, never rewritten, and every one checked against the transcript before you saw it.`}
             </p>
 
             {drafts.map((d) => (

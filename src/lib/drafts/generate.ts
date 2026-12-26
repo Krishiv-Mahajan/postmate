@@ -145,15 +145,20 @@ async function writeDraftsForStory(params: {
   feedback?: string;
   fetchImpl?: typeof fetch;
 }): Promise<Array<{ platform: "linkedin" | "x"; title: string; content: string }>> {
+  // The zero-insertion rule has a consequence worth stating plainly: a draft can
+  // only select, order and trim the person's own sentences. Asking for "polish"
+  // produces words the sources never contained, which is exactly what the check
+  // rejects. So the instruction asks for editorial judgement over selection,
+  // never for rewriting.
   const system = [
-    "You write social drafts using ONLY the words and facts in the provided SOURCES and STORY.",
+    "You arrange a person's own sentences into short social drafts.",
     "RULES:",
-    "1. Never introduce a number, name, tool, product, outcome or feeling that is not in the sources.",
-    "2. Keep the person's own code-mixed Hinglish phrasing where it exists; do not translate it into corporate English.",
-    "3. No hashtags, no emoji, no hype words, no invented metrics.",
-    "4. As short as the facts allow. No word-count target.",
+    "1. You may only SELECT, REORDER and TRIM sentences and words that appear in SOURCES. Never add a word that is not there.",
+    "2. Do not add connectives, framing, greetings, conclusions, hashtags, emoji or hype. No invented metrics, names or outcomes.",
+    "3. Keep the person's code-mixed Hinglish exactly as written. Do not translate or paraphrase.",
+    "4. Lead with the most concrete sentence. As short as the facts allow, no word-count target.",
     "5. Return JSON only: {\"linkedin\":[{\"title\":\"...\",\"content\":\"...\"}],\"x\":[{\"title\":\"...\",\"content\":\"...\"}]}",
-    "6. Two linkedin drafts and two x drafts.",
+    "6. Two linkedin drafts and two x drafts, each a different selection.",
   ].join("\n");
 
   const user = [
