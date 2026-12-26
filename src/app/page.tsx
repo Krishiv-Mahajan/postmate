@@ -1,5 +1,5 @@
-import { PostMateStudio } from "@/components/PostMateStudio";
+import { PostMateApp } from "@/components/app/PostMateApp";
 
-export default function HomePage() {
-  return <PostMateStudio />;
+export default function Page() {
+  return <PostMateApp />;
 }

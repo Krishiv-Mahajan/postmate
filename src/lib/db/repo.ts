@@ -516,3 +516,11 @@ export function revertDial(interviewId: string, reason: string): void {
     .prepare("UPDATE interviews SET status = 'scheduled', call_placed_at = NULL, failure_reason = ? WHERE id = ? AND status = 'dialing'")
     .run(reason.slice(0, 500), interviewId);
 }
+
+/** Regenerating drafts replaces the previous unapproved set instead of stacking copies. */
+export function clearDraftsForInterview(interviewId: string): number {
+  const result = getDb()
+    .prepare("DELETE FROM drafts WHERE interview_id = ? AND status = 'draft'")
+    .run(interviewId);
+  return Number(result.changes);
+}
