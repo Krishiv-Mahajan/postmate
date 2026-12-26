@@ -589,7 +589,13 @@ export async function rankDraftsWithPrism(params: {
           best_platform: {
             type: "choice",
             instructions: "Which platform fits this draft length and style best?",
-            options: ["linkedin", "x"],
+            // The API wants a criteria map, not an options array: a 422 says
+            // "questions.<name>.choice.criteria: Field required".
+            criteria: {
+              linkedin: "professional narrative, a few sentences",
+              x: "short and specific, one idea",
+              neither: "reads wrong for both",
+            },
           },
           hook_quality: {
             type: "score",

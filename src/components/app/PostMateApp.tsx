@@ -88,6 +88,7 @@ export function PostMateApp() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [ranked, setRanked] = useState<Record<string, { confidence: number; summary: string }>>({});
   const fileRef = useRef<HTMLInputElement>(null);
 
   const setTab = useCallback((next: Tab) => {
@@ -216,6 +217,46 @@ export function PostMateApp() {
       setTab("inbox");
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Could not write drafts.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const rankDrafts = async () => {
+    if (!selected || drafts.length === 0) return;
+    setBusy("rank");
+    try {
+      const transcript = selected.transcript_json
+        ? (JSON.parse(selected.transcript_json) as Array<{ role: string; text: string }>)
+            .filter((t) => t.role === "user")
+            .map((t) => t.text)
+            .join(" ")
+        : (selected.notes_digest ?? "");
+      const res = await postJson<{ rankings: Array<{ draftId: string; confidence: number; summary: string }>; mode: string }>(
+        "/api/rank",
+        {
+          transcript,
+          drafts: drafts.map((d) => ({
+            id: d.id,
+            platform: d.platform,
+            title: d.platform === "x" ? "X draft" : "LinkedIn draft",
+            content: d.body,
+            hashtags: [],
+            groundingNotes: [],
+            characterCount: d.body.length,
+          })),
+        }
+      );
+      const map: Record<string, { confidence: number; summary: string }> = {};
+      for (const r of res.rankings) map[r.draftId] = { confidence: r.confidence, summary: r.summary };
+      setRanked(map);
+      setNotice(
+        res.mode === "live"
+          ? "Ranked with Prism. Prism orders drafts; it never overrides the grounding check."
+          : "Demo ranking: no key, so these are local heuristics."
+      );
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Ranking failed.");
     } finally {
       setBusy(null);
     }
@@ -473,6 +514,15 @@ export function PostMateApp() {
         {tab === "inbox" && (
           <section className="space-y-4">
             <h1 className="font-serif text-2xl">Post inbox</h1>
+            {drafts.length > 1 && (
+              <button
+                onClick={rankDrafts}
+                disabled={busy === "rank"}
+                className="w-full rounded-xl border border-cream-border bg-paper px-4 py-2.5 text-sm disabled:opacity-60"
+              >
+                {busy === "rank" ? "Ranking with Prism…" : "Rank these with Prism"}
+              </button>
+            )}
             <p className="text-sm text-muted">
               {drafts.length === 0
                 ? "Nothing yet. Drafts appear here after an interview, and every one carries the words it came from."
@@ -496,6 +546,11 @@ export function PostMateApp() {
                   </span>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed">{d.body}</p>
+                {ranked[d.id] && (
+                  <p className="mt-2 text-xs text-muted">
+                    Prism {Math.round(ranked[d.id].confidence * 100)}% · {ranked[d.id].summary}
+                  </p>
+                )}
                 <div className="mt-3 flex gap-2">
                   <button onClick={() => copyDraft(d.body)} className="rounded-lg bg-navy px-3 py-2 text-xs text-cream">
                     Copy
