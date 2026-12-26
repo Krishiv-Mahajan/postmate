@@ -122,6 +122,15 @@ Auto-posting (Instagram's API needs a Business account, LinkedIn has no future-d
 
 On-screen caption throughout: **live call, date, attempt id** — or, when telephony is not approved, **browser/terminal session, same agent, telephony pending**.
 
+## Rehearsing without telephony
+
+```bash
+npm run build && PORT=3100 npm start      # in one shell
+npm run demo:rehearsal -- http://localhost:3100
+```
+
+`scripts/simulate-call.mjs` posts a simulated webhook delivery to a scheduled interview, then runs the real source set, the real drafting and the real grounding check. It prints `REHEARSAL` on every line, never contacts Sarvam telephony, and ends by saying what it did not prove. The interview it creates uses the webhook's English transcript, which the app labels as a translation — so the rehearsal also shows why the Analytics transcript is mandatory for the real thing.
+
 ## Quality
 
 ```bash
