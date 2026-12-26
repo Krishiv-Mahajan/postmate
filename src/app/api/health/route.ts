@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { getSarvamConfig } from "@/lib/sarvam/config";
+import { getDeploymentGuardStatus, getSarvamConfig } from "@/lib/sarvam/config";
 
 export async function GET() {
   const cfg = getSarvamConfig();
+  const guard = getDeploymentGuardStatus();
   return NextResponse.json({
     ok: true,
     mode: cfg.apiKey ? "live" : "demo",
+    deploymentGuard: guard,
     models: {
       stt: cfg.sttModel,
       llm: cfg.llmModel,

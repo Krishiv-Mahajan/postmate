@@ -61,3 +61,4 @@ npm run build
 - [`docs/architecture.md`](docs/architecture.md)
 - [`docs/api-matrix.md`](docs/api-matrix.md)
 - [`docs/design-system.md`](docs/design-system.md)
+- [`docs/demo-and-deployment.md`](docs/demo-and-deployment.md) — 2-minute demo script, local live mode, and public deployment spending guard

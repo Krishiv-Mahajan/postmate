@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { sanitizeErrorMessage } from "@/lib/sarvam/config";
+import { authorizePublicLiveRequest, sanitizeErrorMessage } from "@/lib/sarvam/config";
 import { synthesizeSpeech } from "@/lib/sarvam/client";
 
 const TtsRequestSchema = z.object({
@@ -11,6 +11,10 @@ const TtsRequestSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const auth = authorizePublicLiveRequest(req);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const body = await req.json();
     const parsed = TtsRequestSchema.safeParse(body);
     if (!parsed.success) {

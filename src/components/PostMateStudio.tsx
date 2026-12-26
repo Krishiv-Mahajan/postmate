@@ -14,10 +14,12 @@ import {
   Loader2,
   Mic,
   Save,
+  ShieldCheck,
   Sparkles,
   Square,
   Volume2,
   Wand2,
+  X,
 } from "lucide-react";
 import {
   INTERVIEW_PROMPTS,
@@ -42,6 +44,13 @@ import { JournalDrawer } from "./JournalDrawer";
 interface HealthInfo {
   ok: boolean;
   mode: ApiMode;
+  deploymentGuard?: {
+    isPublicDeployment: boolean;
+    liveAllowed: boolean;
+    hourlyBudgetLimit: number;
+    hourlyBudgetUsed: number;
+    reason: string;
+  };
 }
 
 export function PostMateStudio() {
@@ -92,6 +101,7 @@ export function PostMateStudio() {
 
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [retryAction, setRetryAction] = useState<{ label: string; run: () => void } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const ocrFileRef = useRef<HTMLInputElement | null>(null);
@@ -102,7 +112,11 @@ export function PostMateStudio() {
       .then((r) => r.json())
       .then((data) => {
         if (data?.mode === "live" || data?.mode === "demo") {
-          setHealth({ ok: true, mode: data.mode });
+          setHealth({
+            ok: true,
+            mode: data.mode,
+            deploymentGuard: data.deploymentGuard,
+          });
         }
       })
       .catch(() => {
@@ -138,6 +152,7 @@ export function PostMateStudio() {
 
   function clearAlerts() {
     setErrorMessage(null);
+    setRetryAction(null);
     setStatusMessage(null);
   }
 
@@ -176,6 +191,7 @@ export function PostMateStudio() {
       setOcrStatus(data.note || `Parsed via ${data.provider} (${data.mode} mode).`);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Could not parse handwritten note.");
+      setRetryAction({ label: "Retry OCR", run: () => void handleOcrUpload(file) });
     } finally {
       setIsOcrLoading(false);
     }
@@ -216,6 +232,7 @@ export function PostMateStudio() {
       );
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to generate drafts.");
+      setRetryAction({ label: "Retry Generate", run: () => void handleGenerateDrafts() });
     } finally {
       setIsGenerating(false);
     }
@@ -243,6 +260,7 @@ export function PostMateStudio() {
       setStatusMessage(`Ranked ${drafts.length} drafts via ${data.provider} (${data.mode} mode).`);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Prism ranking failed.");
+      setRetryAction({ label: "Retry Prism", run: () => void handleRankWithPrism() });
     } finally {
       setIsRanking(false);
     }
@@ -270,6 +288,7 @@ export function PostMateStudio() {
       setTranslateMeta(`${data.provider} · ${data.chunksUsed} chunk(s) · ${data.mode} mode`);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Translation failed.");
+      setRetryAction({ label: "Retry Translate", run: () => void handleTranslateActive() });
     } finally {
       setIsTranslating(false);
     }
@@ -316,6 +335,7 @@ export function PostMateStudio() {
       }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Audio preview failed.");
+      setRetryAction({ label: "Retry Audio", run: () => void handleSpeakPreview() });
     } finally {
       setIsSynthesizing(false);
     }
@@ -467,6 +487,12 @@ export function PostMateStudio() {
 
   return (
     <div className="min-h-screen pb-14">
+      <a
+        href="#postmate-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-navy focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-cream"
+      >
+        Skip to studio
+      </a>
       {/* Top Studio Bar */}
       <header className="sticky top-0 z-30 border-b border-cream-border bg-cream/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
@@ -509,9 +535,11 @@ export function PostMateStudio() {
         </div>
 
         {/* Mobile Tab Switcher */}
-        <div className="flex border-t border-cream-border lg:hidden">
+        <div role="tablist" aria-label="Studio workspace sections" className="flex border-t border-cream-border lg:hidden">
           <button
             type="button"
+            role="tab"
+            aria-selected={mobileTab === "capture"}
             onClick={() => setMobileTab("capture")}
             className={`flex-1 py-2.5 text-xs font-semibold ${
               mobileTab === "capture"
@@ -523,6 +551,8 @@ export function PostMateStudio() {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={mobileTab === "craft"}
             onClick={() => setMobileTab("craft")}
             className={`flex-1 py-2.5 text-xs font-semibold ${
               mobileTab === "craft"
@@ -535,28 +565,70 @@ export function PostMateStudio() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-        {/* Live / Demo Banner */}
-        {health.mode === "demo" && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-marigold/40 bg-marigold-tint/70 px-4 py-3 text-xs text-navy">
-            <p>
-              <strong>Demo Mode active:</strong> No server-side <code className="font-mono">SARVAM_API_KEY</code> detected. Every API adapter runs deterministic synthetic responses so you can test the full workflow safely.
-            </p>
-            <span className="font-mono text-[11px] text-marigold-deep">
-              .env.local → SARVAM_API_KEY
-            </span>
+      <main id="postmate-main" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+        {/* Explicit Demo vs Live Onboarding Banner */}
+        <div
+          className={`mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-xs ${
+            health.mode === "live"
+              ? "border-sage/30 bg-sage-tint/70 text-navy"
+              : "border-marigold/40 bg-marigold-tint/70 text-navy"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-navy-soft" />
+            {health.mode === "live" ? (
+              <p>
+                <strong>Local Live Mode active:</strong> Server-side <code className="font-mono">SARVAM_API_KEY</code> is enabled with an hourly budget guard (
+                {health.deploymentGuard?.hourlyBudgetLimit ?? 60} req/hr). Drafts preserve your exact facts &amp; Hinglish phrasing.
+              </p>
+            ) : (
+              <p>
+                <strong>Demo Mode active (0 credits spent):</strong>{" "}
+                {health.deploymentGuard?.isPublicDeployment
+                  ? "Public deployment guard keeps live API calls disabled by default."
+                  : "No SARVAM_API_KEY configured in .env.local."}{" "}
+                Use <em>Try:</em> samples or your mic to test the complete studio safely.
+              </p>
+            )}
           </div>
-        )}
+          <span className="font-mono text-[11px] text-navy-soft">
+            {health.mode === "live" ? "Server-side key only" : "Synthetic fallback"}
+          </span>
+        </div>
 
         {/* Status / Error Live Region */}
         <div aria-live="polite" className="mb-4 space-y-2">
           {errorMessage && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-2xl border border-rust/30 bg-rust-tint px-4 py-3 text-sm text-rust"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rust/30 bg-rust-tint px-4 py-3 text-sm text-rust"
             >
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{errorMessage}</span>
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {retryAction && (
+                  <button
+                    type="button"
+                    onClick={() => retryAction.run()}
+                    className="rounded-full bg-rust px-3 py-1 text-xs font-semibold text-paper hover:opacity-90"
+                  >
+                    {retryAction.label}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMessage(null);
+                    setRetryAction(null);
+                  }}
+                  aria-label="Dismiss error"
+                  className="rounded-full p-1 text-rust hover:bg-rust/10"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           )}
           {statusMessage && (
@@ -854,9 +926,8 @@ export function PostMateStudio() {
                           : `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(draft.content)}`;
 
                       return (
-                        <div
+                        <article
                           key={draft.id}
-                          onClick={() => setSelectedDraftId(draft.id)}
                           className={`rounded-2xl border p-4 transition ${
                             isSelected
                               ? "border-marigold bg-paper ring-1 ring-marigold/30"
@@ -872,14 +943,28 @@ export function PostMateStudio() {
                                 {draft.title}
                               </span>
                             </div>
-                            <span
-                              className={`font-mono text-[11px] ${
-                                overX ? "font-semibold text-rust" : "text-muted"
-                              }`}
-                            >
-                              {draft.content.length}
-                              {draft.platform === "x" ? " / 280" : " chars"}
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                aria-pressed={isSelected}
+                                onClick={() => setSelectedDraftId(draft.id)}
+                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                                  isSelected
+                                    ? "bg-marigold-tint text-marigold-deep"
+                                    : "border border-cream-border bg-paper text-navy-soft hover:border-navy"
+                                }`}
+                              >
+                                {isSelected ? "Active" : "Select"}
+                              </button>
+                              <span
+                                className={`font-mono text-[11px] ${
+                                  overX ? "font-semibold text-rust" : "text-muted"
+                                }`}
+                              >
+                                {draft.content.length}
+                                {draft.platform === "x" ? " / 280" : " chars"}
+                              </span>
+                            </div>
                           </div>
 
                           <textarea
@@ -913,10 +998,7 @@ export function PostMateStudio() {
                           <div className="mt-3 flex flex-wrap items-center gap-2">
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void copyDraft(draft);
-                              }}
+                              onClick={() => void copyDraft(draft)}
                               className="inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1.5 text-xs font-semibold text-cream hover:bg-navy-soft"
                             >
                               {copiedId === draft.id ? (
@@ -936,7 +1018,6 @@ export function PostMateStudio() {
                               href={shareUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
                               className="inline-flex items-center gap-1.5 rounded-full border border-cream-border bg-paper px-3 py-1.5 text-xs font-semibold text-navy hover:border-navy"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
@@ -945,17 +1026,14 @@ export function PostMateStudio() {
 
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                downloadSrt(draft);
-                              }}
+                              onClick={() => downloadSrt(draft)}
                               className="inline-flex items-center gap-1.5 rounded-full border border-cream-border bg-paper px-3 py-1.5 text-xs font-medium text-navy-soft hover:border-navy"
                             >
                               <Download className="h-3.5 w-3.5" />
                               .SRT Captions
                             </button>
                           </div>
-                        </div>
+                        </article>
                       );
                     })}
                   </div>

@@ -10,20 +10,135 @@ export interface SarvamConfig {
   prismModel: string;
 }
 
+export interface DeploymentGuardStatus {
+  isPublicDeployment: boolean;
+  liveAllowed: boolean;
+  accessControlConfigured: boolean;
+  hourlyBudgetLimit: number;
+  hourlyBudgetUsed: number;
+  reason: string;
+}
+
 const PLACEHOLDER_KEYS = new Set([
   "",
   "your_sarvam_api_key_here",
+  "your_access_token_here",
   "changeme",
   "placeholder",
   "sk-placeholder",
 ]);
 
-export function getSarvamConfig(): SarvamConfig {
-  const rawKey = (process.env.SARVAM_API_KEY ?? "").trim();
-  const isRealKey = rawKey.length > 0 && !PLACEHOLDER_KEYS.has(rawKey.toLowerCase());
+function isRealSecret(raw: string | undefined): string | null {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed || PLACEHOLDER_KEYS.has(trimmed.toLowerCase())) return null;
+  return trimmed;
+}
+
+export function isPublicDeployment(): boolean {
+  return (
+    process.env.POSTMATE_PUBLIC_DEPLOYMENT === "true" ||
+    process.env.VERCEL === "1" ||
+    process.env.RAILWAY_ENVIRONMENT !== undefined ||
+    process.env.RENDER === "true" ||
+    process.env.FLY_APP_NAME !== undefined
+  );
+}
+
+export function getHourlyBudgetLimit(): number {
+  const parsed = Number(process.env.POSTMATE_MAX_LIVE_REQUESTS_PER_HOUR ?? "60");
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 60;
+}
+
+// In-memory hourly live-call counter to prevent accidental credit burn.
+let budgetWindowStart = Date.now();
+let budgetCount = 0;
+
+export function resetHourlyBudgetForTests(): void {
+  budgetWindowStart = Date.now();
+  budgetCount = 0;
+}
+
+export function consumeLiveBudget(): { ok: true; used: number; limit: number } | { ok: false; used: number; limit: number } {
+  const limit = getHourlyBudgetLimit();
+  const now = Date.now();
+  if (now - budgetWindowStart >= 3_600_000) {
+    budgetWindowStart = now;
+    budgetCount = 0;
+  }
+  if (budgetCount >= limit) {
+    return { ok: false, used: budgetCount, limit };
+  }
+  budgetCount += 1;
+  return { ok: true, used: budgetCount, limit };
+}
+
+export function getDeploymentGuardStatus(): DeploymentGuardStatus {
+  const rawKey = isRealSecret(process.env.SARVAM_API_KEY);
+  const publicEnv = isPublicDeployment();
+  const allowPublicLive = process.env.POSTMATE_ALLOW_LIVE_PUBLIC === "true";
+  const accessToken = isRealSecret(process.env.POSTMATE_ACCESS_TOKEN);
+  const limit = getHourlyBudgetLimit();
+
+  if (!rawKey) {
+    return {
+      isPublicDeployment: publicEnv,
+      liveAllowed: false,
+      accessControlConfigured: Boolean(accessToken),
+      hourlyBudgetLimit: limit,
+      hourlyBudgetUsed: budgetCount,
+      reason: "No SARVAM_API_KEY configured; running in Demo Mode.",
+    };
+  }
+
+  if (publicEnv && (!allowPublicLive || !accessToken)) {
+    return {
+      isPublicDeployment: true,
+      liveAllowed: false,
+      accessControlConfigured: Boolean(accessToken),
+      hourlyBudgetLimit: limit,
+      hourlyBudgetUsed: budgetCount,
+      reason:
+        "Public deployment detected: live Sarvam API calls are disabled by default until POSTMATE_ALLOW_LIVE_PUBLIC=true and POSTMATE_ACCESS_TOKEN are configured.",
+    };
+  }
 
   return {
-    apiKey: isRealKey ? rawKey : null,
+    isPublicDeployment: publicEnv,
+    liveAllowed: true,
+    accessControlConfigured: Boolean(accessToken),
+    hourlyBudgetLimit: limit,
+    hourlyBudgetUsed: budgetCount,
+    reason: publicEnv
+      ? "Public live mode enabled with access token and hourly budget guard."
+      : "Local live mode enabled via server-side SARVAM_API_KEY.",
+  };
+}
+
+export function authorizePublicLiveRequest(req: Request): { ok: true } | { ok: false; status: number; error: string } {
+  const guard = getDeploymentGuardStatus();
+  if (!guard.liveAllowed) {
+    return { ok: true }; // Demo mode does not spend credits
+  }
+  if (guard.isPublicDeployment) {
+    const expected = isRealSecret(process.env.POSTMATE_ACCESS_TOKEN);
+    const provided = req.headers.get("x-postmate-access-token")?.trim();
+    if (!expected || provided !== expected) {
+      return {
+        ok: false,
+        status: 401,
+        error: "Public live mode requires a valid x-postmate-access-token header.",
+      };
+    }
+  }
+  return { ok: true };
+}
+
+export function getSarvamConfig(): SarvamConfig {
+  const guard = getDeploymentGuardStatus();
+  const rawKey = guard.liveAllowed ? isRealSecret(process.env.SARVAM_API_KEY) : null;
+
+  return {
+    apiKey: rawKey,
     baseUrl: (process.env.SARVAM_API_BASE_URL || "https://api.sarvam.ai").replace(/\/+$/, ""),
     sttModel: process.env.SARVAM_STT_MODEL || "saaras:v4",
     llmModel: process.env.SARVAM_LLM_MODEL || "sarvam-105b",
@@ -41,9 +156,9 @@ export function isLiveMode(): boolean {
 
 export function sanitizeErrorMessage(err: unknown, fallback = "Request failed. Please try again."): string {
   const msg = err instanceof Error ? err.message : typeof err === "string" ? err : fallback;
-  // Never echo potential subscription keys or bearer tokens back to clients
   const cleaned = msg
     .replace(/api-subscription-key[:\s=]+[^\s"']+/gi, "api-subscription-key: [redacted]")
+    .replace(/x-postmate-access-token[:\s=]+[^\s"']+/gi, "x-postmate-access-token: [redacted]")
     .replace(/Bearer\s+[^\s"']+/gi, "Bearer [redacted]")
     .replace(/sk_[A-Za-z0-9_-]{12,}/g, "[redacted]");
   return cleaned.length > 260 ? `${cleaned.slice(0, 260)}…` : cleaned;

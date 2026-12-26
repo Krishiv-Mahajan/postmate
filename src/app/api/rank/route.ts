@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { sanitizeErrorMessage } from "@/lib/sarvam/config";
+import { authorizePublicLiveRequest, sanitizeErrorMessage } from "@/lib/sarvam/config";
 import { rankDraftsWithPrism } from "@/lib/sarvam/client";
 
 const RankRequestSchema = z.object({
@@ -20,6 +20,10 @@ const RankRequestSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const auth = authorizePublicLiveRequest(req);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const body = await req.json();
     const parsed = RankRequestSchema.safeParse(body);
     if (!parsed.success) {

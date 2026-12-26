@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getSarvamConfig, sanitizeErrorMessage } from "./config";
+import { consumeLiveBudget, getSarvamConfig, sanitizeErrorMessage } from "./config";
 import { chunkTextForTranslation, extractGroundingTerms } from "../text-utils";
 import type { ApiMode, DraftVariant, Platform, PrismRanking, TonePreset } from "../types";
 
@@ -55,6 +55,24 @@ export interface OcrResult {
   note?: string;
 }
 
+const UPSTREAM_TIMEOUT_MS = 25_000;
+
+function assertLiveBudget(): void {
+  const budget = consumeLiveBudget();
+  if (!budget.ok) {
+    throw new Error(
+      `Hourly live Sarvam request budget reached (${budget.used}/${budget.limit}). Retry later or switch to Demo Mode.`
+    );
+  }
+}
+
+async function sarvamFetch(url: string, init: RequestInit): Promise<Response> {
+  return fetch(url, {
+    ...init,
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+}
+
 const LlmDraftSchema = z.object({
   linkedin: z.array(
     z.object({
@@ -74,56 +92,75 @@ const LlmDraftSchema = z.object({
   ).min(1),
 });
 
-function buildDemoDrafts(transcript: string, tone: TonePreset, handwrittenNote?: string): DraftVariant[] {
-  const combined = [transcript.trim(), handwrittenNote?.trim()].filter(Boolean).join("\n");
-  const sentences = combined
-    .split(/(?<=[.!?।])\s+|\n+/)
-    .map((s) => s.trim())
+/**
+ * Strips prompt prefixes like "1. What I Built:" while preserving the user's exact words and code-mix.
+ */
+function cleanPromptLines(transcript: string): string[] {
+  return transcript
+    .split(/\n+/)
+    .map((line) => line.replace(/^\d+\.\s*[^:]+:\s*/i, "").trim())
     .filter(Boolean);
+}
 
-  const first = sentences[0] ?? "Aaj kuch real build aur test kiya.";
-  const second = sentences[1] ?? "Ek practical constraint mila aur usi se flow aur clean bana.";
-  const third = sentences[2] ?? "Lesson: ship chhota, fact-grounded rakho, aur iterate karo.";
+function buildDemoDrafts(transcript: string, tone: TonePreset, handwrittenNote?: string): DraftVariant[] {
+  const cleanedLines = cleanPromptLines(transcript);
+  const noteLines = handwrittenNote ? cleanPromptLines(handwrittenNote) : [];
+  const allLines = [...cleanedLines, ...noteLines];
+
+  const first = allLines[0] ?? "Aaj kuch real build aur test kiya.";
+  const second = allLines[1] ?? "";
+  const third = allLines[2] ?? "";
+  const combined = allLines.join(" ");
+
   const terms = extractGroundingTerms(combined, 4);
-  const tags = terms.length > 0 ? terms.slice(0, 3).map((t) => `#${t.replace(/[^a-zA-Z0-9]/g, "")}`).filter((t) => t.length > 2) : ["#BuildInPublic", "#SarvamAI"];
+  const tags =
+    terms.length > 0
+      ? terms
+          .slice(0, 3)
+          .map((t) => `#${t.replace(/[^a-zA-Z0-9]/g, "")}`)
+          .filter((t) => t.length > 2)
+      : ["#BuildInPublic", "#SarvamAI"];
 
   const opener =
     tone === "hinglish-authentic"
-      ? "Chhota build log from today —"
+      ? "Build log:"
       : tone === "reflective"
-        ? "One honest note from today's work:"
-        : "What I shipped today:";
+        ? "Today's reflection:"
+        : "Shipped today:";
 
   const linkedinMain = [
     opener,
     "",
     first,
-    "",
-    second,
-    "",
-    `Takeaway: ${third}`,
+    second ? `\n${second}` : "",
+    third ? `\n${third}` : "",
     "",
     tags.join(" "),
-  ].join("\n");
+  ]
+    .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
+    .join("\n");
 
   const linkedinAlt = [
-    tone === "hinglish-authentic"
-      ? "Aaj ka real learning (no fluff):"
-      : "A quick field note for builders:",
+    tone === "hinglish-authentic" ? "Quick field note:" : "Key points from today:",
     "",
-    `• Built: ${first}`,
-    `• Reality check: ${second}`,
-    `• Next: ${third}`,
+    `• ${first}`,
+    second ? `• ${second}` : "",
+    third ? `• ${third}` : "",
     "",
-    "#LearningLog #BuildInPublic",
-  ].join("\n");
+    tags.slice(0, 2).join(" "),
+  ]
+    .filter(Boolean)
+    .join("\n");
 
-  const xRaw = `${first} ${third}`.replace(/\s+/g, " ").trim();
+  const xRaw = [first, third || second].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
   const xShort = xRaw.length > 265 ? `${xRaw.slice(0, 262).trim()}…` : xRaw;
-  const xAltRaw = `${second} → ${third}`.replace(/\s+/g, " ").trim();
+  const xAltRaw = [second || first, third].filter(Boolean).join(" — ").replace(/\s+/g, " ").trim();
   const xAlt = xAltRaw.length > 265 ? `${xAltRaw.slice(0, 262).trim()}…` : xAltRaw;
 
-  const grounding = terms.length > 0 ? [`Anchored to transcript terms: ${terms.join(", ")}`] : ["Grounded strictly in provided reflection."];
+  const grounding =
+    terms.length > 0
+      ? [`Preserves transcript terms: ${terms.join(", ")}`]
+      : ["Grounded verbatim in your reflection."];
 
   return [
     {
@@ -140,7 +177,7 @@ function buildDemoDrafts(transcript: string, tone: TonePreset, handwrittenNote?:
       platform: "linkedin",
       title: "Compact Bullets",
       content: linkedinAlt,
-      hashtags: ["#LearningLog", "#BuildInPublic"],
+      hashtags: tags.slice(0, 2),
       groundingNotes: grounding,
       characterCount: linkedinAlt.length,
     },
@@ -174,12 +211,13 @@ export async function transcribeAudio(
     return {
       mode: "demo",
       transcript:
-        "Demo mode transcript (no SARVAM_API_KEY configured). Aaj maine voice clip record kiya aur PostMate flow test kiya — add your server-side key in .env.local for live Saaras v4 code-mixed transcription.",
+        "Demo mode transcript (no live key active). Aaj maine voice clip record kiya aur PostMate flow test kiya — configure SARVAM_API_KEY in .env.local for live Saaras v4 code-mixed transcription.",
       languageCode: languageCode || "hi-IN",
       provider: "demo-fallback (saaras:v4 contract)",
     };
   }
 
+  assertLiveBudget();
   const form = new FormData();
   form.append("file", file, file.name || "recording.webm");
   form.append("model", cfg.sttModel);
@@ -188,7 +226,7 @@ export async function transcribeAudio(
     form.append("language_code", languageCode);
   }
 
-  const res = await fetch(`${cfg.baseUrl}/speech-to-text`, {
+  const res = await sarvamFetch(`${cfg.baseUrl}/speech-to-text`, {
     method: "POST",
     headers: { "api-subscription-key": cfg.apiKey },
     body: form,
@@ -231,12 +269,13 @@ export async function generateDrafts(params: {
     };
   }
 
+  assertLiveBudget();
   const systemPrompt = [
-    "You are PostMate, a grounded writing studio for builders and learners.",
+    "You are PostMate, a fact-grounded writing studio for builders and learners.",
     "STRICT RULES:",
     "1. Use ONLY facts, metrics, tools, and reflections explicitly present in the user's transcript or note. NEVER invent numbers, users, praise, or fake outcomes.",
-    "2. Preserve natural Hinglish / code-mixed phrasing when present in the transcript.",
-    "3. Keep posts concise, warm, authentic, and human—zero cringe corporate hype.",
+    "2. Preserve the user's original Hinglish / code-mixed phrases and voice rather than rewriting into stiff corporate English.",
+    "3. Keep posts concise, warm, authentic, and human.",
     "4. X posts MUST be <= 270 characters each.",
     "5. Return ONLY valid JSON with shape:",
     '{"linkedin":[{"title":"...","content":"...","hashtags":["#..."],"groundingNotes":["..."]}],"x":[{"title":"...","content":"...","hashtags":[],"groundingNotes":["..."]}]}',
@@ -254,7 +293,7 @@ export async function generateDrafts(params: {
     .filter(Boolean)
     .join("\n\n");
 
-  const res = await fetch(`${cfg.baseUrl}/v2/chat/completions`, {
+  const res = await sarvamFetch(`${cfg.baseUrl}/v2/chat/completions`, {
     method: "POST",
     headers: {
       "api-subscription-key": cfg.apiKey,
@@ -266,7 +305,7 @@ export async function generateDrafts(params: {
         { role: "system", content: systemPrompt },
         { role: "user", content: userContent },
       ],
-      temperature: 0.4,
+      temperature: 0.35,
       max_tokens: 1400,
       reasoning_effort: "none",
     }),
@@ -340,9 +379,10 @@ export async function translateText(params: {
     };
   }
 
+  assertLiveBudget();
   const translatedChunks: string[] = [];
   for (const chunk of chunks) {
-    const res = await fetch(`${cfg.baseUrl}/translate`, {
+    const res = await sarvamFetch(`${cfg.baseUrl}/translate`, {
       method: "POST",
       headers: {
         "api-subscription-key": cfg.apiKey,
@@ -388,12 +428,13 @@ export async function synthesizeSpeech(params: {
       audioBase64: null,
       mimeType: "audio/wav",
       provider: "demo-fallback (bulbul contract)",
-      note: "No SARVAM_API_KEY configured. Browser Web Speech preview is available in Demo Mode.",
+      note: "Demo Mode: playing browser Web Speech preview instead of Bulbul API.",
     };
   }
 
+  assertLiveBudget();
   const trimmed = params.text.trim().slice(0, 1500);
-  const res = await fetch(`${cfg.baseUrl}/text-to-speech`, {
+  const res = await sarvamFetch(`${cfg.baseUrl}/text-to-speech`, {
     method: "POST",
     headers: {
       "api-subscription-key": cfg.apiKey,
@@ -432,12 +473,13 @@ export async function dictateEdit(params: {
   if (!cfg.apiKey) {
     return {
       mode: "demo",
-      editedText: `${params.currentDraft.trim()}\n\n[Demo Dictate note: add SARVAM_API_KEY to apply live Dictate v1 spoken edits.]`,
+      editedText: `${params.currentDraft.trim()}\n\n[Demo Dictate note: configure SARVAM_API_KEY locally to apply live Dictate v1 spoken edits.]`,
       instructionSummary: "Demo mode placeholder edit",
       provider: "demo-fallback (dictate-v1 contract)",
     };
   }
 
+  assertLiveBudget();
   const form = new FormData();
   form.append("file", params.file, params.file.name || "edit.webm");
   form.append("model", cfg.dictateModel);
@@ -451,7 +493,7 @@ export async function dictateEdit(params: {
     `Apply the speaker's spoken note/edit cleanly to this draft without inventing facts:\n${params.currentDraft.slice(0, 1200)}`
   );
 
-  const res = await fetch(`${cfg.baseUrl}/v2/dictate`, {
+  const res = await sarvamFetch(`${cfg.baseUrl}/v2/dictate`, {
     method: "POST",
     headers: { "api-subscription-key": cfg.apiKey },
     body: form,
@@ -523,9 +565,10 @@ export async function rankDraftsWithPrism(params: {
     };
   }
 
+  assertLiveBudget();
   const rankings: PrismRanking[] = [];
   for (const draft of params.drafts) {
-    const res = await fetch(`${cfg.baseUrl}/v2/systemone`, {
+    const res = await sarvamFetch(`${cfg.baseUrl}/v2/systemone`, {
       method: "POST",
       headers: {
         "api-subscription-key": cfg.apiKey,
@@ -550,8 +593,8 @@ export async function rankDraftsWithPrism(params: {
           },
           hook_quality: {
             type: "score",
-            instructions: "Rate clarity and naturalness of the opening hook from 1 (weak) to 5 (crisp and authentic).",
-            levels: ["1", "2", "3", "4", "5"],
+            instructions: "Rate clarity and naturalness of the opening hook from weak to crisp.",
+            criteria: ["weak", "fair", "good", "strong", "crisp"],
           },
         },
       }),
@@ -566,13 +609,14 @@ export async function rankDraftsWithPrism(params: {
       answers?: {
         grounded?: { noul?: number; confidence?: number };
         best_platform?: { top_option?: string; confidence?: number };
-        hook_quality?: { top_option?: string; confidence?: number };
+        hook_quality?: { score?: number; confidence?: number };
       };
     };
 
     const groundedProb = data.answers?.grounded?.noul ?? 0.75;
-    const rawHook = Number(data.answers?.hook_quality?.top_option ?? 4);
-    const hookScore = Math.max(0.2, Math.min(1, rawHook / 5));
+    // Prism score is 0-indexed over the 5 criteria (0..4)
+    const expectedIdx = data.answers?.hook_quality?.score ?? 3;
+    const hookScore = Math.max(0.2, Math.min(1, (expectedIdx + 1) / 5));
     const rec = data.answers?.best_platform?.top_option === "x" ? "x" : "linkedin";
     const conf = data.answers?.best_platform?.confidence ?? groundedProb;
 
@@ -604,19 +648,20 @@ export async function parseHandwrittenDocument(params: {
     return {
       mode: "demo",
       status: "demo",
-      markdown: `### Demo Handwritten Note (${params.file.name})\n- Today's sketch: keep voice interview to 3 short prompts.\n- Add SARVAM_API_KEY in .env.local for live Document AI parsing.`,
+      markdown: `### Demo Handwritten Note (${params.file.name})\n- Today's sketch: keep voice interview to 3 short prompts.\n- Configure SARVAM_API_KEY in .env.local for live Document AI parsing.`,
       provider: "demo-fallback (doc-ai/v1/job/parse contract)",
       note: "Demo mode returned a sample note instead of calling Document AI.",
     };
   }
 
+  assertLiveBudget();
   const form = new FormData();
   form.append("file", params.file, params.file.name || "note.png");
   form.append("language", params.languageCode || "en-IN");
   form.append("content_type", params.contentType || "handwritten");
   form.append("output_format", "md");
 
-  const res = await fetch(`${cfg.baseUrl}/doc-ai/v1/job/parse`, {
+  const res = await sarvamFetch(`${cfg.baseUrl}/doc-ai/v1/job/parse`, {
     method: "POST",
     headers: { "api-subscription-key": cfg.apiKey },
     body: form,
@@ -651,6 +696,6 @@ export async function parseHandwrittenDocument(params: {
     markdown: "",
     jobId: data.job_id,
     provider: "doc-ai/v1/job/parse",
-    note: `Document AI accepted job${data.job_id ? ` (${data.job_id})` : ""} with status "${data.status ?? "queued"}". Paste extracted notes or poll job status in your Sarvam dashboard.`,
+    note: `Document AI accepted job${data.job_id ? ` (${data.job_id})` : ""} with status "${data.status ?? "queued"}". Paste extracted notes or check job status in your Sarvam dashboard.`,
   };
 }

@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
-import { extractSafeUploadMeta, sanitizeErrorMessage } from "@/lib/sarvam/config";
+import { authorizePublicLiveRequest, extractSafeUploadMeta, sanitizeErrorMessage } from "@/lib/sarvam/config";
 import { dictateEdit } from "@/lib/sarvam/client";
 
 export async function POST(req: Request) {
   try {
+    const auth = authorizePublicLiveRequest(req);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const form = await req.formData();
     const file = form.get("file");
     const currentDraft = String(form.get("currentDraft") ?? "");

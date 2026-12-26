@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { sanitizeErrorMessage } from "@/lib/sarvam/config";
+import { authorizePublicLiveRequest, sanitizeErrorMessage } from "@/lib/sarvam/config";
 import { generateDrafts } from "@/lib/sarvam/client";
 
 const GenerateRequestSchema = z.object({
@@ -12,6 +12,10 @@ const GenerateRequestSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const auth = authorizePublicLiveRequest(req);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const body = await req.json();
     const parsed = GenerateRequestSchema.safeParse(body);
     if (!parsed.success) {
