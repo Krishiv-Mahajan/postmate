@@ -514,6 +514,12 @@ export function PostMateApp() {
         {tab === "inbox" && (
           <section className="space-y-4">
             <h1 className="font-serif text-2xl">Post inbox</h1>
+            <p className="text-sm text-muted">
+              {drafts.length === 0
+                ? "Nothing yet. Drafts appear here after an interview, and every one carries the words it came from."
+                : `${drafts.length} drafts. Your sentences, chosen and ordered, never rewritten, and every one checked against the transcript before you saw it.`}
+            </p>
+
             {drafts.length > 1 && (
               <button
                 onClick={rankDrafts}
@@ -523,11 +529,6 @@ export function PostMateApp() {
                 {busy === "rank" ? "Ranking with Prism…" : "Rank these with Prism"}
               </button>
             )}
-            <p className="text-sm text-muted">
-              {drafts.length === 0
-                ? "Nothing yet. Drafts appear here after an interview, and every one carries the words it came from."
-                : `${drafts.length} drafts. Your sentences, chosen and ordered, never rewritten, and every one checked against the transcript before you saw it.`}
-            </p>
 
             {drafts.map((d) => (
               <article key={d.id} className="rounded-2xl border border-cream-border bg-paper p-4">

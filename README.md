@@ -54,7 +54,7 @@ Dated 26 Dec 2026, and enforced in the UI (one badge, driven by the server's own
 
 | State | Meaning |
 |---|---|
-| **live** | A real Sarvam request with a real key. Verified: `sarvam-105b` chat completions, Document AI parse (create → poll → results), 105B story extraction and drafting, and the grounding check on the result. |
+| **live** | A real Sarvam request with a real key. Verified on 26 Dec: `sarvam-105b` chat completions, 105B story extraction and drafting, Document AI parse (create → poll → results), Prism ranking (`/v2/systemone`), and the grounding check on the result. |
 | **blocked** | The outbound call path is implemented and refuses to pretend. Without `VOICE_AGENTS_*` it returns demo mode, puts the interview back to `scheduled`, and the home screen names the missing variables. |
 | **demo mode** | No key. Every model screen says demo, drafts are assembled from your own sentences (so the grounding check genuinely passes), and nothing is labelled live. |
 
