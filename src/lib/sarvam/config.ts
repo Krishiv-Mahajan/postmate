@@ -28,7 +28,7 @@ const PLACEHOLDER_KEYS = new Set([
   "sk-placeholder",
 ]);
 
-function isRealSecret(raw: string | undefined): string | null {
+export function isRealSecret(raw: string | undefined): string | null {
   const trimmed = (raw ?? "").trim();
   if (!trimmed || PLACEHOLDER_KEYS.has(trimmed.toLowerCase())) return null;
   return trimmed;
