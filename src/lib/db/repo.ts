@@ -509,3 +509,10 @@ export function listDrafts(interviewId: string): DraftRow[] {
     .prepare("SELECT * FROM drafts WHERE interview_id = ? ORDER BY created_at DESC")
     .all(interviewId) as unknown as DraftRow[];
 }
+
+/** Puts a dial attempt back to 'scheduled' when nothing was actually placed. */
+export function revertDial(interviewId: string, reason: string): void {
+  getDb()
+    .prepare("UPDATE interviews SET status = 'scheduled', call_placed_at = NULL, failure_reason = ? WHERE id = ? AND status = 'dialing'")
+    .run(reason.slice(0, 500), interviewId);
+}
