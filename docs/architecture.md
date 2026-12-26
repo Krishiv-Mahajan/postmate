@@ -1,51 +1,23 @@
-# PostMate — Architecture & Design
+# PostMate — Call-First Architecture & Design
 
-PostMate is a **voice-first posting journal** built for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)**. Turn a 1-minute spoken reflection about real work or learning—naturally code-mixed in English/Hinglish—into fact-grounded, short **LinkedIn** and **X** drafts, translate them with Mayura, listen with Bulbul, rank variants with Prism, polish by voice with Dictate, and optionally pull in handwritten notes via Document AI.
+PostMate is a **call-first personal editorial assistant** powered by **Sarvam AI**. Instead of asking you to stare at a blank form or record clips manually, PostMate's AI interviewer **calls your phone in the evening**, has an adaptive two-way Hinglish/English conversation about what you actually built or learned today, and turns the call transcript into fact-grounded **LinkedIn** and **X** drafts ready for your review.
 
-No auto-posting. No outbound calls. No paid cloud databases. Your journal stays in browser `localStorage`, and Sarvam API keys stay strictly on the server.
+## Core User Journey
 
-## Core Principles
+1. **Opt-In & Schedule**: You explicitly opt in to evening interview calls, choose your preferred call time, timezone (default `Asia/Kolkata`), and spoken language (`en-IN`, `hi-IN`, etc.). Bounded to a single user schedule.
+2. **Adaptive Two-Way Phone Interview (Samvaad)**:
+   - **Live Configured Mode**: When Sarvam Voice Agents (`SAMVAAD_API_KEY`, org, workspace, app, telephony connection, agent phone, and webhook secret) are provisioned on the server and public-spending guards allow it, PostMate dispatches an instant outbound call (`POST /api/outbounds/v1/.../outbounds`) or scheduled campaign (`POST /api/scheduling/v1/.../campaigns`).
+   - **Setup Required**: When `SAMVAAD_*` provisioning is incomplete, PostMate clearly displays **Setup Required** with the exact missing server variables—never faking live phone calls.
+   - **Simulated Interview Demo & Browser Fallback**: Users can run an unmistakable **Simulated Evening Call** (two-way adaptive interview using synthetic or interactive turns) or an optional **Browser Voice/Text Fallback** (using Saaras `saaras:v4` / text input) without placing any phone call.
+3. **Call-Completion & Draft Pipeline**:
+   - Samvaad posts the call result (`connectivity_status`, `duration`, `interaction_transcript`) to `POST /api/calls/webhook` (verified by `SAMVAAD_WEBHOOK_SECRET`).
+   - PostMate feeds the two-way transcript into **Sarvam 105B** (`POST /api/generate`) to produce fact-grounded LinkedIn and X drafts preserving original code-mix.
+4. **Post Inbox & Focused Editor**:
+   - Clean, restrained mobile-first editorial workspace: **Next Scheduled Call**, **Call History & Status**, **Conversation Transcript**, **Post Inbox**, and a **Focused Editor** with progressive disclosure for **Mayura** translation, **Bulbul** audio preview, **Prism** ranking, **Dictate** voice edits, manual copy/share, and local `.srt` export.
 
-1. **Fact-Grounded First**: Generated drafts only reference facts, metrics, tools, and reflections present in the user's transcript or attached handwritten note.
-2. **Code-Mix Native**: Preserves natural Hinglish / English phrasing instead of flattening it into stiff corporate prose.
-3. **Human-in-the-Loop**: Manual edit, copy, and share only—never posts to LinkedIn or X automatically.
-4. **Honest Demo Mode**: When `SARVAM_API_KEY` is absent on the server, every route clearly returns `mode: "demo"` with deterministic synthetic outputs and visible UI badges. No fake live claims.
-5. **Zero-Leak Secrets**: API keys are read only inside Next.js App Router server route handlers (`process.env.SARVAM_API_KEY`). Client code never sees keys or calls `api.sarvam.ai` directly.
+## Privacy, Consent & Spending Safeguards
 
-## System Architecture
-
-```text
-Browser (Next.js App Router UI — Warm Cream / Navy / Marigold)
-├── Voice Interview Studio (MediaRecorder, ≤25s auto-segmented for Saaras REST limit)
-├── Handwriting Intake (image/PDF upload → Document AI parse)
-├── Draft Editor & Preview (LinkedIn / X cards, Hinglish preservation, Dictate voice edit)
-├── Quality & Ranking Panel (Sarvam Prism probability scoring)
-├── Translation & Audio Bar (Mayura colloquial/code-mixed + Bulbul WAV preview)
-├── Export / Share Tools (Manual copy, share intents, local caption/SRT export)
-└── Local Draft Journal (localStorage persistence, search, status filter, CRUD)
-            │
-            ▼  (same-origin JSON / multipart)
-Next.js Server Route Handlers (/api/**)
-├── GET  /api/health          → Configured mode status (live vs demo, no key leak)
-├── POST /api/transcribe      → Saaras v4 STT (mode: codemix)
-├── POST /api/generate        → Sarvam 105B (/v2/chat/completions)
-├── POST /api/translate       → Mayura v1 (/translate, auto-chunked ≤900 chars)
-├── POST /api/tts             → Bulbul v4-flash / v3 (/text-to-speech)
-├── POST /api/dictate         → Dictate v1 (/v2/dictate, voice editing)
-├── POST /api/rank            → Sarvam Prism (/v2/systemone, Decisions API)
-└── POST /api/ocr             → Document AI (/doc-ai/v1/job/parse, handwriting)
-```
-
-## Milestone Plan
-
-1. **M1 — Design & Foundation**: Docs (`architecture.md`, `api-matrix.md`, `design-system.md`), Next.js TypeScript + Tailwind scaffold, env validation, unit test setup, health endpoint, landing/studio shell.
-2. **M2 — Capture-to-Draft Core**: 1-minute 3-prompt voice interview recorder (segmented ≤25s clips for Saaras REST compatibility), synthetic mic-free test transcript loader, Saaras adapter, Sarvam 105B grounded LinkedIn/X draft generator, editable preview & copy/share.
-3. **M3 — Translation, Audio & Local Journal**: Mayura translation (English, Hindi, Hinglish/code-mixed, Tamil, Marathi, Bengali, etc.) with chunking, Bulbul spoken preview audio player, `localStorage` draft journal with search/edit/delete/export.
-4. **M4 — Bonus Sarvam Integrations, Polish & Verification**: Dictate voice editing, Prism variant ranking, Document AI handwritten note intake, local caption/SRT export, responsive/a11y polish, unit & integration tests, secret scan, browser verification, README.
-
-## Privacy & Security
-
-- `.env.local` and all secret files are gitignored; `.env.example` contains placeholders only.
-- Server validates upload MIME types and file sizes (audio ≤10 MB, documents/images ≤10 MB).
-- Errors returned to the client strip upstream credentials and internal stack traces.
-- Pre-push secret scanning checks staged/committed files for API key patterns.
+- **No Unauthenticated Dialing**: Outbound call endpoints require server-side Samvaad provisioning, explicit user opt-in (`optInConfirmed: true`), and public-deployment access control (`x-postmate-access-token` when hosted).
+- **No Unsolicited Calls or Phone Storage Leaks**: Phone numbers are masked in UI/logs (last 4 digits only) and never sent to external services when Samvaad provisioning is absent or in demo/simulated mode.
+- **No Auto-Posting**: Manual copy and share intents only.
+- **Local-First Durability**: Call schedules, history, transcripts, and draft inbox persist locally in `localStorage` (plus server-side in-memory call-attempt store for webhook correlation during the active session), requiring zero paid cloud databases.

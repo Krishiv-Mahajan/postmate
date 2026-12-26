@@ -4,21 +4,51 @@ export type Platform = "linkedin" | "x";
 
 export type TonePreset = "hinglish-authentic" | "crisp-builder" | "reflective";
 
-export interface InterviewPrompt {
-  id: string;
-  label: string;
-  question: string;
-  hint: string;
-  maxSeconds: number;
+export interface CallTurn {
+  role: "agent" | "user";
+  text: string;
+  timestamp?: string;
 }
 
-export interface TranscriptSegment {
-  promptId: string;
-  label: string;
-  text: string;
-  languageCode?: string;
-  mode: ApiMode;
+export type CallStatus =
+  | "scheduled"
+  | "simulated"
+  | "setup-required"
+  | "connected"
+  | "no_answer"
+  | "busy"
+  | "failed";
+
+export interface CallSchedule {
+  optInConfirmed: boolean;
+  phoneMasked: string; // Last 4 digits only in client state, e.g. "•••• 4321"
+  callTime: string; // HH:MM (24h), e.g. "20:30"
+  timezone: string; // IANA timezone, e.g. "Asia/Kolkata"
+  languageCode: string;
+  daysOfWeek: string[];
+  tone: TonePreset;
+}
+
+export interface CallRecord {
+  id: string;
+  attemptId?: string;
+  createdAt: string;
+  scheduledFor: string;
+  status: CallStatus;
+  mode: "live" | "simulated" | "setup-required";
+  languageCode: string;
   durationSeconds?: number;
+  turns: CallTurn[];
+  transcriptText: string;
+  failureReason?: string;
+}
+
+export interface SamvaadProvisioningStatus {
+  configured: boolean;
+  missingFields: string[];
+  webhookConfigured: boolean;
+  liveDialingAllowed: boolean;
+  reason: string;
 }
 
 export interface DraftVariant {
@@ -48,6 +78,7 @@ export interface JournalEntry {
   updatedAt: string;
   title: string;
   transcript: string;
+  callRecordId?: string;
   handwrittenNote?: string;
   languageCode: string;
   tone: TonePreset;
@@ -71,33 +102,9 @@ export interface LanguageOption {
   nativeLabel: string;
 }
 
-export const INTERVIEW_PROMPTS: InterviewPrompt[] = [
-  {
-    id: "shipped",
-    label: "1. What I Built",
-    question: "Aaj actually kya ship ya debug kiya?",
-    hint: "Stick to real facts: a feature, bug, benchmark, or experiment (≤20s).",
-    maxSeconds: 20,
-  },
-  {
-    id: "challenge",
-    label: "2. The Tricky Part",
-    question: "Kahan atak gaye, aur kya insight mila?",
-    hint: "One honest tradeoff, mistake, or 'aha' moment (≤20s).",
-    maxSeconds: 20,
-  },
-  {
-    id: "takeaway",
-    label: "3. Next / Takeaway",
-    question: "Dusre builders ke liye ek seedha lesson kya hai?",
-    hint: "Keep it short and grounded—no hype needed (≤20s).",
-    maxSeconds: 20,
-  },
-];
-
 export const SARVAM_LANGUAGES: LanguageOption[] = [
+  { code: "hi-IN", label: "Hindi / Hinglish", nativeLabel: "हिन्दी" },
   { code: "en-IN", label: "English (India)", nativeLabel: "English" },
-  { code: "hi-IN", label: "Hindi", nativeLabel: "हिन्दी" },
   { code: "bn-IN", label: "Bengali", nativeLabel: "বাংলা" },
   { code: "ta-IN", label: "Tamil", nativeLabel: "தமிழ்" },
   { code: "te-IN", label: "Telugu", nativeLabel: "తెలుగు" },
@@ -109,55 +116,71 @@ export const SARVAM_LANGUAGES: LanguageOption[] = [
   { code: "od-IN", label: "Odia", nativeLabel: "ଓଡ଼ିଆ" },
 ];
 
-export const SYNTHETIC_SAMPLES = [
+export const DEFAULT_CALL_SCHEDULE: CallSchedule = {
+  optInConfirmed: false,
+  phoneMasked: "",
+  callTime: "20:30",
+  timezone: "Asia/Kolkata",
+  languageCode: "hi-IN",
+  daysOfWeek: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  tone: "hinglish-authentic",
+};
+
+export const SYNTHETIC_CALL_TURNS: CallTurn[] = [
   {
-    id: "voice-chunking",
-    label: "Hinglish: Saaras 30s chunking fix",
-    languageCode: "hi-IN",
-    segments: [
-      {
-        promptId: "shipped",
-        label: "1. What I Built",
-        text: "Aaj maine PostMate mein voice interview flow ship kiya using Saaras v4 codemix mode. One-minute interview ko 3 chhote 20-second segments mein split kiya.",
-        mode: "demo" as ApiMode,
-      },
-      {
-        promptId: "challenge",
-        label: "2. The Tricky Part",
-        text: "Initially poora 60s audio ek Saaras REST call mein bhej raha tha aur 30s limit hit ho rahi thi. Realized prompt-by-prompt chunking actually feels cleaner for users too.",
-        mode: "demo" as ApiMode,
-      },
-      {
-        promptId: "takeaway",
-        label: "3. Next / Takeaway",
-        text: "API constraints ko UX design ka part bana do. Har question ke liye short clip means faster retries, better Hinglish transcription, and zero wasted credits.",
-        mode: "demo" as ApiMode,
-      },
-    ],
+    role: "agent",
+    text: "Evening! PostMate calling for your 2-minute check-in. Aaj actually kya build ya debug kiya?",
   },
   {
-    id: "latency-win",
-    label: "English: SQLite to Postgres index lesson",
-    languageCode: "en-IN",
-    segments: [
-      {
-        promptId: "shipped",
-        label: "1. What I Built",
-        text: "Spent the morning profiling our search query endpoint after response times crept above 900ms on synthetic 50k rows.",
-        mode: "demo" as ApiMode,
-      },
-      {
-        promptId: "challenge",
-        label: "2. The Tricky Part",
-        text: "I assumed connection pooling was the bottleneck, but EXPLAIN showed a sequential scan on a lowercase filter with no expression index.",
-        mode: "demo" as ApiMode,
-      },
-      {
-        promptId: "takeaway",
-        label: "3. Next / Takeaway",
-        text: "Added a single composite index and query time dropped to 18ms. Always read the query plan before refactoring the architecture.",
-        mode: "demo" as ApiMode,
-      },
-    ],
+    role: "user",
+    text: "Aaj maine search endpoint profile kiya kyunki 50k rows par response time 900ms cross kar raha tha.",
+  },
+  {
+    role: "agent",
+    text: "900ms is noticeable—kya laga pehle ki connection pooling issue hai, ya query plan mein kuch aur nikla?",
+  },
+  {
+    role: "user",
+    text: "Haan, pehle pooling pe shak tha, par EXPLAIN mein lowercase filter par sequential scan dikha. Ek expression index add kiya aur latency 18ms aa gayi.",
+  },
+  {
+    role: "agent",
+    text: "18ms is crisp! Dusre builders ke liye ek seedha takeaway kya rakhoge isse?",
+  },
+  {
+    role: "user",
+    text: "Architecture refactor karne se pehle ek baar query plan zaroor padh lo. Half the time fix ek index mein hota hai.",
+  },
+];
+
+export interface InterviewPrompt {
+  id: string;
+  label: string;
+  question: string;
+  hint: string;
+  maxSeconds: number;
+}
+
+export const INTERVIEW_PROMPTS: InterviewPrompt[] = [
+  {
+    id: "shipped",
+    label: "1. What I Built",
+    question: "Aaj actually kya ship ya debug kiya?",
+    hint: "Stick to real facts (≤20s).",
+    maxSeconds: 20,
+  },
+  {
+    id: "challenge",
+    label: "2. The Tricky Part",
+    question: "Kahan atak gaye, aur kya insight mila?",
+    hint: "One honest tradeoff or 'aha' moment (≤20s).",
+    maxSeconds: 20,
+  },
+  {
+    id: "takeaway",
+    label: "3. Takeaway",
+    question: "Dusre builders ke liye ek seedha lesson kya hai?",
+    hint: "Keep it short and grounded (≤20s).",
+    maxSeconds: 20,
   },
 ];
