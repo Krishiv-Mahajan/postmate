@@ -1,35 +1,24 @@
-# PostMate — Design System
+# PostMate — Editorial Design System (Call-First Redesign)
 
-A calm, tactile **creative studio** aesthetic built for reflection and writing—warm paper tones, crisp ink typography, and marigold accents.
+A restrained, mobile-first **personal editorial assistant**—warm paper surfaces, crisp ink typography, generous whitespace, and progressive disclosure.
 
-## Color Palette
+## Layout Principles
 
-| Token | Hex | Usage |
-| :--- | :--- | :--- |
-| `--cream` | `#FBF7F0` | Primary app background |
-| `--paper` | `#FFFDF9` | Elevated cards, editor surfaces |
-| `--cream-deep` | `#F2EBE0` | Subtle borders, inactive pills, journal rails |
-| `--navy` | `#16213E` | Primary text, headings, strong CTAs |
-| `--navy-soft` | `#2E3A59` | Secondary text, labels, icons |
-| `--muted` | `#64708A` | Captions, timestamps, helper copy |
-| `--marigold` | `#E89A2C` | Active recording indicator, primary accent, badges |
-| `--marigold-deep` | `#C77810` | Accessible accent text & hover states |
-| `--marigold-tint` | `#FEF3DE` | Soft highlight backgrounds, demo badge |
-| `--sage` | `#2F6F5E` | Live API indicator, groundedness pass |
-| `--rust` | `#B44332` | Errors, destructive actions |
+1. **One Primary Action per View**:
+   - Home centers on the **Next Scheduled Call** card with a single primary CTA (e.g., *Run Simulated Call* when unprovisioned, or *Start Scheduled Interview* when opted-in and provisioned) plus clear status (**Setup Required** / **Simulated Demo** / **Live Configured**).
+2. **No Wall of Controls**:
+   - Advanced tools (**Mayura Translation**, **Bulbul Audio**, **Prism Ranking**, **Dictate Voice Polish**, **Document AI Note**, **Browser Mic Fallback**) live inside clean collapsible/tabbed disclosures inside the **Focused Editor**—never cluttering the home screen.
+3. **No Fake Stats**:
+   - Call history shows real recorded/simulated call status (`scheduled`, `simulated`, `setup-required`, `connected`, `failed`) and timestamps—no fabricated streaks, follower counts, or engagement graphs.
+4. **Navigation Structure (Mobile-First)**:
+   - **Call** (Next Scheduled Call hero, Opt-in Phone Schedule setup, Call History)
+   - **Transcript** (Two-way adaptive conversation turns between Interviewer & You, plus optional Browser Fallback)
+   - **Inbox** (Post Inbox of grounded LinkedIn/X drafts + Focused Editor with progressive disclosure)
 
-Contrast targets WCAG AA (≥4.5:1 for body text, ≥3:1 for large headings and UI controls).
+## Palette & Typography
 
-## Typography
-
-- **Display / Headings**: `Fraunces` (editorial serif, warm creative studio feel) via `next/font/google`, fallback `Georgia, serif`.
-- **Body / UI**: `Plus Jakarta Sans` (clean, legible humanist sans) via `next/font/google`, fallback `system-ui, sans-serif`.
-- **Monospace / Counters**: `JetBrains Mono` for timers, character counts, and API badges.
-
-## Layout & Responsiveness
-
-- **Desktop (≥1024px)**: Top studio header (brand, Live/Demo badge, Journal toggle) + 2-column workspace:
-  - Left column (Capture): 3-step 1-minute voice interview, transcript composer, optional handwritten note upload, generate CTA.
-  - Right column (Craft): LinkedIn/X draft tabs, editable preview cards, Prism ranking meter, Dictate voice polish, Mayura translation, Bulbul audio player, manual copy/share/SRT export.
-- **Mobile (<1024px)**: Single-column flow with sticky bottom tab switcher (`Capture` / `Drafts` / `Journal`).
-- **Accessibility**: Semantic landmarks, keyboard-focusable buttons with visible marigold focus rings, `aria-live="polite"` status announcements for recording/transcribing/copying, `aria-pressed` on toggles, and `prefers-reduced-motion` respect.
+- **Cream Paper** `#FBF7F0` / **Elevated Card** `#FFFDF9` / **Border** `#E4D8C7`
+- **Deep Navy Ink** `#16213E` / **Muted Slate** `#5D6880`
+- **Marigold Accent** `#E89A2C` (accessible text `#B86C08`)
+- **Sage** `#2F6F5E` (connected / grounded) & **Rust** `#B44332` (error / setup required)
+- **Fonts**: `Fraunces` (editorial headings), `Plus Jakarta Sans` (clean UI), `JetBrains Mono` (timestamps, status badges, char counts).

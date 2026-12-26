@@ -141,7 +141,8 @@ export function PostMateApp() {
     setBusy("call");
     setNotice(null);
     try {
-      const body = selected?.status === "scheduled" ? { interviewId: selected.id } : {};
+      // Pressing this button is the consent: the call route refuses without it.
+      const body = selected?.status === "scheduled" ? { optInConfirmed: true, interviewId: selected.id } : { optInConfirmed: true };
       const res = await postJson<{ ok: boolean; mode: string; note?: string; error?: string; interviewId?: string }>(
         "/api/calls/outbound",
         body

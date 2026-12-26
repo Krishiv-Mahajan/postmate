@@ -53,6 +53,7 @@ function seedInterview(): string {
 
 beforeEach(() => {
   process.env.POSTMATE_DB_PATH = path.join(os.tmpdir(), `postmate-test-${randomUUID()}.db`);
+  process.env.POSTMATE_ALLOW_UNSIGNED_WEBHOOKS = "true";
   resetDbForTests();
   clearVoiceEnv();
 });

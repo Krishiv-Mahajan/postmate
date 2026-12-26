@@ -181,6 +181,20 @@ export function handleWebhookDelivery(params: {
   const cfg = getVoiceConfig();
   let verification = "unverified:no-secret-configured";
 
+  // Instant outbound documents no signature, so an unsigned delivery is accepted
+  // only when the operator says so explicitly; the attempt id and the Analytics
+  // cross-check are what make it trustworthy. Otherwise: refuse.
+  const allowUnsigned = process.env.POSTMATE_ALLOW_UNSIGNED_WEBHOOKS === "true";
+  if (!cfg.webhookSecret && !allowUnsigned) {
+    return {
+      httpStatus: 503,
+      body: {
+        error:
+          "No webhook secret configured (VOICE_WEBHOOK_SECRET or SAMVAAD_WEBHOOK_SECRET). Refusing unsigned deliveries; set POSTMATE_ALLOW_UNSIGNED_WEBHOOKS=true only if you accept the attempt-id and Analytics cross-check instead.",
+      },
+    };
+  }
+
   if (cfg.webhookSecret) {
     const check = verifyWebhookSignature({
       rawBody: params.rawBody,

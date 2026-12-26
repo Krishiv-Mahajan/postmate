@@ -5,6 +5,9 @@ import { dialInterview } from "@/lib/calls/service";
 import { sanitizeErrorMessage } from "@/lib/sarvam/config";
 
 const OutboundSchema = z.object({
+  // A call rings someone's phone. That is never a side effect of a page load or
+  // a retry: the caller has to say, in the request, that the person agreed.
+  optInConfirmed: z.literal(true),
   interviewId: z.string().optional(),
   scheduledFor: z.string().optional(),
   notesPageId: z.string().nullish(),

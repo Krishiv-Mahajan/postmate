@@ -98,12 +98,62 @@ const LlmDraftSchema = z.object({
 function cleanPromptLines(transcript: string): string[] {
   return transcript
     .split(/\n+/)
-    .map((line) => line.replace(/^\d+\.\s*[^:]+:\s*/i, "").trim())
+    .map((line) =>
+      line
+        .replace(/^\d+\.\s*[^:]+:\s*/i, "")
+        .replace(/^(Interviewer|You|Agent|User):\s*/i, "")
+        .trim()
+    )
     .filter(Boolean);
 }
 
+/**
+ * Picks complete sentences fitting within maxChars so X drafts never truncate mid-thought.
+ */
+function fitCompleteSentences(candidates: string[], maxChars = 270): string {
+  const flat = candidates
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!flat) return "Shipped a small, real improvement today.";
+  if (flat.length <= maxChars) return flat;
+
+  const sentences = flat
+    .split(/(?<=[.!?।])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  let built = "";
+  for (const s of sentences) {
+    const next = built ? `${built} ${s}` : s;
+    if (next.length <= maxChars) {
+      built = next;
+    } else {
+      break;
+    }
+  }
+  if (built) return built;
+
+  // Single long sentence: trim cleanly at a word boundary without ellipsis if possible, or clean clause
+  const words = flat.split(" ");
+  let out = "";
+  for (const w of words) {
+    const next = out ? `${out} ${w}` : w;
+    if (next.length <= maxChars - 1) out = next;
+    else break;
+  }
+  return out ? `${out}.` : flat.slice(0, maxChars);
+}
+
 function buildDemoDrafts(transcript: string, tone: TonePreset, handwrittenNote?: string): DraftVariant[] {
-  const cleanedLines = cleanPromptLines(transcript);
+  // Prefer user's own spoken lines if this is a two-way call transcript
+  const rawLines = transcript.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const userOnly = rawLines
+    .filter((l) => /^You:\s*/i.test(l))
+    .map((l) => l.replace(/^You:\s*/i, "").trim())
+    .filter(Boolean);
+
+  const cleanedLines = userOnly.length > 0 ? userOnly : cleanPromptLines(transcript);
   const noteLines = handwrittenNote ? cleanPromptLines(handwrittenNote) : [];
   const allLines = [...cleanedLines, ...noteLines];
 
@@ -152,10 +202,8 @@ function buildDemoDrafts(transcript: string, tone: TonePreset, handwrittenNote?:
     .filter(Boolean)
     .join("\n");
 
-  const xRaw = [first, third || second].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-  const xShort = xRaw.length > 265 ? `${xRaw.slice(0, 262).trim()}…` : xRaw;
-  const xAltRaw = [second || first, third].filter(Boolean).join(" — ").replace(/\s+/g, " ").trim();
-  const xAlt = xAltRaw.length > 265 ? `${xAltRaw.slice(0, 262).trim()}…` : xAltRaw;
+  const xShort = fitCompleteSentences([first, third || second], 270);
+  const xAlt = fitCompleteSentences([third || second || first, second && third ? first : ""], 270);
 
   const grounding =
     terms.length > 0

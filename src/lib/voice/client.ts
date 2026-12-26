@@ -50,7 +50,7 @@ export function getVoiceConfig(): VoiceAgentConfig {
     connectionId,
     agentNumber,
     publicBaseUrl,
-    webhookSecret: isRealSecret(process.env.VOICE_WEBHOOK_SECRET),
+    webhookSecret: isRealSecret(process.env.VOICE_WEBHOOK_SECRET ?? process.env.SAMVAAD_WEBHOOK_SECRET),
     missing,
   };
 }
