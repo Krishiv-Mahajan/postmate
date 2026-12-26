@@ -70,6 +70,11 @@ Nothing in this repo calls a recording a phone call, or a mock a live run.
 - **Spend guard.** `api_calls` records every call's cost; `CALL_SPEND_LIMIT_PAISE` refuses new dials over the limit.
 - **Keys never reach the client.** Every Sarvam call is a route handler.
 
+## Two surfaces
+
+- `/` is the product: Home, Interviews, Post Inbox, Journal.
+- `/studio` is the original single-page studio from the first build (recorder, translate, dictate, rank, simulated evening call). It is kept because it still holds controls the four-area app does not show yet, and it labels its own simulated state plainly.
+
 ## Setup
 
 ```bash
