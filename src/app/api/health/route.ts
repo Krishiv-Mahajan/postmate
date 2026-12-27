@@ -3,6 +3,8 @@ import { getDeploymentGuardStatus, getSarvamConfig } from "@/lib/sarvam/config";
 import { getDb, getResolvedDbPath, getStorageMode } from "@/lib/db";
 import { getSamvaadProvisioningStatus } from "@/lib/sarvam/samvaad";
 
+export const dynamic = "force-dynamic";
+
 function probeStorage(): { storage: "disk" | "ephemeral"; storagePath: string | null; storageError?: string } {
   try {
     getDb();
