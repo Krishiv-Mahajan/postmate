@@ -44,10 +44,15 @@ export function getDb(): DatabaseSync {
     storageMode = "disk";
     resolvedPath = file;
   } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code !== "EROFS" && code !== "EACCES" && code !== "EPERM") throw err;
+    // Vercel's serverless root is not writable and reports this as ENOENT on
+    // mkdir /var/task/.data, so any failure to open the configured path falls
+    // back to the one writable directory there is, and says so.
     const fallback = path.join(os.tmpdir(), "postmate.db");
-    handle = openAt(fallback);
+    try {
+      handle = openAt(fallback);
+    } catch {
+      throw err;
+    }
     storageMode = "ephemeral";
     resolvedPath = fallback;
   }
