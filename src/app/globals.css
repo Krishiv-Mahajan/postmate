@@ -133,3 +133,9 @@ body {
 .studio-scope .rounded-2xl {
   border-radius: 4px;
 }
+
+.studio-scope .studio-card {
+  box-shadow: none;
+  border: 1px solid var(--cream-border);
+  background: var(--paper);
+}

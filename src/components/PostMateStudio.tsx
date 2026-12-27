@@ -4,8 +4,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Award,
-  BookOpen,
-  CalendarClock,
   Check,
   ChevronDown,
   ChevronUp,
@@ -18,7 +16,6 @@ import {
   MessageSquare,
   Mic,
   Phone,
-  PhoneCall,
   Save,
   Send,
   ShieldAlert,
@@ -704,42 +701,19 @@ export function PostMateStudio() {
 
     {/* Restrained Editorial Header */}
       <header className="sticky top-0 z-30 border-b border-cream-border bg-cream/92 backdrop-blur-md">
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy text-marigold">
-            <PhoneCall className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-serif text-lg font-bold tracking-tight text-navy sm:text-xl">
-                PostMate
-                </h1>
-              <span
-                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                    samvaadLiveReady
-                      ? "bg-sage-tint text-sage"
-                      : "bg-marigold-tint text-marigold-deep"
-                  }`}
-                >
-                {samvaadLiveReady ? "Samvaad Live" : "Simulated Demo"}
-                </span>
-            </div>
-            <p className="text-[11px] text-muted">
-              Your evening AI phone interviewer &amp; grounded post editor
-              </p>
-          </div>
+      <div className="mx-auto flex max-w-3xl items-baseline justify-between gap-3 px-4 py-4 sm:px-6">
+        <div className="flex items-baseline gap-3">
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-navy-soft">PostMate</span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-marigold">
+            {samvaadLiveReady ? "live" : "simulated demo"}
+          </span>
         </div>
-
         <button
-            type="button"
-            onClick={() => setJournalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-cream-border bg-paper px-3.5 py-1.5 text-xs font-semibold text-navy hover:border-navy"
-          >
-          <BookOpen className="h-3.5 w-3.5 text-marigold-deep" />
-          <span>Journal</span>
-          <span className="rounded-full bg-cream-deep px-1.5 py-0.5 font-mono text-[10px]">
-            {journalEntries.length}
-            </span>
+          type="button"
+          onClick={() => setJournalOpen(true)}
+          className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-marigold"
+        >
+          journal {journalEntries.length}
         </button>
       </div>
 
@@ -759,10 +733,10 @@ export function PostMateStudio() {
                 role="tab"
                 aria-selected={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`border-b-2 py-2.5 text-xs font-semibold transition ${
+                className={`border-b py-3 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors ${
                   activeTab === tab.id
-                    ? "border-marigold text-navy"
-                    : "border-transparent text-muted hover:text-navy"
+                    ? "border-marigold text-marigold"
+                    : "border-transparent text-muted hover:text-navy-soft"
                 }`}
               >
               {tab.label}
@@ -823,7 +797,6 @@ export function PostMateStudio() {
             <section className="studio-card rounded-3xl p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-marigold-deep">
-                <CalendarClock className="h-3.5 w-3.5" />
                 Next Evening Interview
                 </span>
               <span
@@ -840,7 +813,7 @@ export function PostMateStudio() {
             <h2 className="mt-3 font-serif text-2xl font-semibold leading-snug text-navy sm:text-3xl">
               {schedule.optInConfirmed
                   ? `Scheduled for ${schedule.callTime} (${schedule.timezone})`
-                  : "An AI interviewer that calls you—not another blank form."}
+                  : "An AI interviewer that calls you. Not another blank form."}
               </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               {samvaadLiveReady
@@ -855,10 +828,10 @@ export function PostMateStudio() {
                     type="button"
                     onClick={handleRequestOutboundCall}
                     disabled={isDialing}
-                    className="inline-flex items-center gap-2 rounded-full bg-navy px-6 py-3 text-sm font-semibold text-cream shadow-sm transition hover:bg-navy-soft disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-[3px] bg-marigold px-5 py-3 text-[14px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
                   {isDialing ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-marigold" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                       <Phone className="h-4 w-4 text-marigold" />
                   )}
@@ -869,17 +842,16 @@ export function PostMateStudio() {
                     type="button"
                     onClick={runSimulatedInterviewFixture}
                     disabled={isSimulatingComplete}
-                    className="inline-flex items-center gap-2 rounded-full bg-navy px-6 py-3 text-sm font-semibold text-cream shadow-sm transition hover:bg-navy-soft disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-[3px] bg-marigold px-5 py-3 text-[14px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
                   {isSimulatingComplete ? (
                       <>
-                      <Loader2 className="h-4 w-4 animate-spin text-marigold" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       Running Simulated Call…
                       </>
                   ) : (
                       <>
-                      <Sparkles className="h-4 w-4 text-marigold" />
-                      Run Simulated Evening Call
+                      Run simulated evening call
                       </>
                   )}
                   </button>
@@ -888,7 +860,7 @@ export function PostMateStudio() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("transcript")}
-                  className="rounded-full border border-cream-border bg-paper px-4 py-3 text-xs font-semibold text-navy hover:border-navy"
+                  className="rounded-[3px] border border-cream-border px-4 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted"
                 >
                 Interactive Chat / Mic Fallback
                 </button>
@@ -899,14 +871,10 @@ export function PostMateStudio() {
                   type="button"
                   onClick={() => setShowScheduleSetup((v) => !v)}
                   aria-expanded={showScheduleSetup}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-soft hover:text-navy"
+                  className="flex w-full items-center gap-2 text-left font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-navy-soft"
                 >
-                {showScheduleSetup ? (
-                    <ChevronUp className="h-4 w-4" />
-                ) : (
-                    <ChevronDown className="h-4 w-4" />
-                )}
-                  Opt-in Phone Setup &amp; Samvaad Provisioning Status
+                <span className="w-3 shrink-0 text-[12px] leading-none">{showScheduleSetup ? "\u2212" : "+"}</span>
+                <span className="flex-1" style={{ textAlign: "left" }}>Opt-in phone setup and Samvaad provisioning status</span>
                 </button>
 
               {showScheduleSetup && (
@@ -1337,7 +1305,7 @@ export function PostMateStudio() {
                         type="button"
                         onClick={() => setShowRefinements((v) => !v)}
                         aria-expanded={showRefinements}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-soft hover:text-navy"
+                        className="flex w-full items-center gap-2 text-left font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-navy-soft"
                       >
                       {showRefinements ? (
                           <ChevronUp className="h-4 w-4" />
@@ -1513,8 +1481,9 @@ export function PostMateStudio() {
       )}
 
         {/* Concise Transparency Footer */}
-        <footer className="mt-10 text-center text-[11px] leading-relaxed text-muted">
-        PostMate · Samvaad Voice Agents ({samvaadLiveReady ? "configured" : "setup required"}) · Saaras, Sarvam 105B, Mayura, Bulbul, Dictate, Prism &amp; Document AI ({health.mode} mode) · Local-first, no auto-posting.
+        <footer className="mt-12 flex flex-wrap items-baseline justify-between gap-2 border-t border-cream-border pt-5 font-mono text-[10px] tracking-[0.06em] text-muted">
+        <span>Voice agents {samvaadLiveReady ? "configured" : "not provisioned"} · {health.mode} mode</span>
+        <span>No auto-posting</span>
         </footer>
     </main>
 
