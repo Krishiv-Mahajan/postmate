@@ -108,3 +108,28 @@ body {
     animation: none;
   }
 }
+
+/*
+  /studio is the first-build surface. Rather than rewrite 1700 lines, it inherits
+  the dark tokens and these four overrides pull it into the same language: no
+  pills, no white primary buttons (the token flip made navy near-white), and the
+  same accent for the one action that matters.
+*/
+.studio-scope .rounded-full {
+  border-radius: 3px;
+}
+
+.studio-scope .bg-navy {
+  background-color: var(--marigold);
+  color: #0b0c0e;
+}
+
+.studio-scope .bg-navy.text-cream,
+.studio-scope .bg-navy .text-cream {
+  color: #0b0c0e;
+}
+
+.studio-scope .rounded-3xl,
+.studio-scope .rounded-2xl {
+  border-radius: 4px;
+}

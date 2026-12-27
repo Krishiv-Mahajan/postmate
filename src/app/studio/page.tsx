@@ -6,5 +6,9 @@ import { PostMateStudio } from "@/components/PostMateStudio";
  * controls from the first build still live.
  */
 export default function StudioPage() {
-  return <PostMateStudio />;
+  return (
+    <div className="studio-scope">
+      <PostMateStudio />
+    </div>
+  );
 }

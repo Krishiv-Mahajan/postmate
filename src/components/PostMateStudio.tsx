@@ -168,7 +168,7 @@ export function PostMateStudio() {
 
   const transcriptText = useMemo(
     () =>
-      turns
+    turns
         .map((t) => `${t.role === "agent" ? "Interviewer" : "You"}: ${t.text}`)
         .join("\n"),
     [turns]
@@ -302,7 +302,7 @@ export function PostMateStudio() {
       setTranslatedText("");
       setActiveTab("inbox");
       setStatusMessage(
-        `Simulated evening interview completed → ${nextDrafts.length} grounded drafts added to your Post Inbox.`
+        `Simulated evening interview completed  ${nextDrafts.length} grounded drafts added to your Post Inbox.`
       );
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Simulated call failed.");
@@ -442,7 +442,7 @@ export function PostMateStudio() {
 
   function updateDraftContent(id: string, content: string) {
     setDrafts((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, content, characterCount: content.length } : d))
+    prev.map((d) => (d.id === id ? { ...d, content, characterCount: content.length } : d))
     );
   }
 
@@ -676,7 +676,7 @@ export function PostMateStudio() {
       .split(/\n+/)
       .filter(Boolean)
       .map((line) =>
-        /^Interviewer:/i.test(line)
+      /^Interviewer:/i.test(line)
           ? { role: "agent", text: line.replace(/^Interviewer:\s*/i, "") }
           : { role: "user", text: line.replace(/^You:\s*/i, "") }
       );
@@ -695,58 +695,58 @@ export function PostMateStudio() {
 
   return (
     <div className="min-h-screen pb-16">
-      <a
+    <a
         href="#postmate-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-navy focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-cream"
       >
-        Skip to main content
+      Skip to main content
       </a>
 
-      {/* Restrained Editorial Header */}
+    {/* Restrained Editorial Header */}
       <header className="sticky top-0 z-30 border-b border-cream-border bg-cream/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy text-marigold">
-              <PhoneCall className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-serif text-lg font-bold tracking-tight text-navy sm:text-xl">
-                  PostMate
+      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy text-marigold">
+            <PhoneCall className="h-4 w-4" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="font-serif text-lg font-bold tracking-tight text-navy sm:text-xl">
+                PostMate
                 </h1>
-                <span
+              <span
                   className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
                     samvaadLiveReady
                       ? "bg-sage-tint text-sage"
                       : "bg-marigold-tint text-marigold-deep"
                   }`}
                 >
-                  {samvaadLiveReady ? "Samvaad Live" : "Simulated Demo"}
+                {samvaadLiveReady ? "Samvaad Live" : "Simulated Demo"}
                 </span>
-              </div>
-              <p className="text-[11px] text-muted">
-                Your evening AI phone interviewer &amp; grounded post editor
-              </p>
             </div>
+            <p className="text-[11px] text-muted">
+              Your evening AI phone interviewer &amp; grounded post editor
+              </p>
           </div>
+        </div>
 
-          <button
+        <button
             type="button"
             onClick={() => setJournalOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-full border border-cream-border bg-paper px-3.5 py-1.5 text-xs font-semibold text-navy hover:border-navy"
           >
-            <BookOpen className="h-3.5 w-3.5 text-marigold-deep" />
-            <span>Journal</span>
-            <span className="rounded-full bg-cream-deep px-1.5 py-0.5 font-mono text-[10px]">
-              {journalEntries.length}
+          <BookOpen className="h-3.5 w-3.5 text-marigold-deep" />
+          <span>Journal</span>
+          <span className="rounded-full bg-cream-deep px-1.5 py-0.5 font-mono text-[10px]">
+            {journalEntries.length}
             </span>
-          </button>
-        </div>
+        </button>
+      </div>
 
-        {/* Clean 3-Tab Navigation */}
+      {/* Clean 3-Tab Navigation */}
         <nav aria-label="Primary workspace" className="mx-auto max-w-3xl px-4 sm:px-6">
-          <div role="tablist" className="flex gap-6 border-t border-cream-border/70">
-            {(
+        <div role="tablist" className="flex gap-6 border-t border-cream-border/70">
+          {(
               [
                 { id: "call", label: "Call" },
                 { id: "transcript", label: `Transcript (${turns.length})` },
@@ -765,35 +765,35 @@ export function PostMateStudio() {
                     : "border-transparent text-muted hover:text-navy"
                 }`}
               >
-                {tab.label}
+              {tab.label}
               </button>
-            ))}
+          ))}
           </div>
-        </nav>
-      </header>
+      </nav>
+    </header>
 
-      <main id="postmate-main" className="mx-auto max-w-3xl px-4 pt-6 sm:px-6">
-        {/* Live-Safe Alerts */}
+    <main id="postmate-main" className="mx-auto max-w-3xl px-4 pt-6 sm:px-6">
+      {/* Live-Safe Alerts */}
         <div aria-live="polite" className="mb-4 space-y-2">
-          {errorMessage && (
+        {errorMessage && (
             <div
               role="alert"
               className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rust/30 bg-rust-tint px-4 py-3 text-xs text-rust"
             >
-              <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{errorMessage}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                {retryAction && (
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              {retryAction && (
                   <button
                     type="button"
                     onClick={() => retryAction.run()}
                     className="rounded-full bg-rust px-3 py-1 text-[11px] font-semibold text-paper"
                   >
-                    {retryAction.label}
+                  {retryAction.label}
                   </button>
-                )}
+              )}
                 <button
                   type="button"
                   onClick={() => {
@@ -803,173 +803,173 @@ export function PostMateStudio() {
                   aria-label="Dismiss error"
                   className="rounded-full p-1 hover:bg-rust/10"
                 >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
-          )}
+          </div>
+        )}
           {statusMessage && (
             <div className="flex items-center gap-2 rounded-2xl border border-sage/25 bg-sage-tint px-4 py-2.5 text-xs font-medium text-sage">
-              <Check className="h-4 w-4 shrink-0" />
-              <span>{statusMessage}</span>
-            </div>
-          )}
+            <Check className="h-4 w-4 shrink-0" />
+            <span>{statusMessage}</span>
+          </div>
+        )}
         </div>
 
-        {/* TAB 1: CALL HOME */}
+      {/* TAB 1: CALL HOME */}
         {activeTab === "call" && (
           <div className="space-y-5">
-            {/* Hero: Next Scheduled Call */}
+          {/* Hero: Next Scheduled Call */}
             <section className="studio-card rounded-3xl p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-marigold-deep">
-                  <CalendarClock className="h-3.5 w-3.5" />
-                  Next Evening Interview
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-marigold-deep">
+                <CalendarClock className="h-3.5 w-3.5" />
+                Next Evening Interview
                 </span>
-                <span
+              <span
                   className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
                     samvaadLiveReady
                       ? "bg-sage-tint text-sage"
                       : "bg-cream-deep text-navy-soft"
                   }`}
                 >
-                  {samvaadLiveReady ? "Samvaad Provisioned" : "Setup Required for Real Phone"}
+                {samvaadLiveReady ? "Samvaad Provisioned" : "Setup Required for Real Phone"}
                 </span>
-              </div>
+            </div>
 
-              <h2 className="mt-3 font-serif text-2xl font-semibold leading-snug text-navy sm:text-3xl">
-                {schedule.optInConfirmed
+            <h2 className="mt-3 font-serif text-2xl font-semibold leading-snug text-navy sm:text-3xl">
+              {schedule.optInConfirmed
                   ? `Scheduled for ${schedule.callTime} (${schedule.timezone})`
                   : "An AI interviewer that calls you—not another blank form."}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                {samvaadLiveReady
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              {samvaadLiveReady
                   ? `Language: ${schedule.languageCode} · Phone: ${schedule.phoneMasked || "Enter on call"}. Opt-in confirmed.`
-                  : "Samvaad telephony is not provisioned on this server yet, so no real phone calls are placed. Run the Simulated Evening Call below to experience the full two-way interview → grounded post pipeline."}
+                  : "Samvaad telephony is not provisioned on this server yet, so no real phone calls are placed. Run the Simulated Evening Call below to experience the full two-way interview  grounded post pipeline."}
               </p>
 
-              {/* ONE Primary Action */}
+            {/* ONE Primary Action */}
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                {samvaadLiveReady ? (
+              {samvaadLiveReady ? (
                   <button
                     type="button"
                     onClick={handleRequestOutboundCall}
                     disabled={isDialing}
                     className="inline-flex items-center gap-2 rounded-full bg-navy px-6 py-3 text-sm font-semibold text-cream shadow-sm transition hover:bg-navy-soft disabled:opacity-50"
                   >
-                    {isDialing ? (
+                  {isDialing ? (
                       <Loader2 className="h-4 w-4 animate-spin text-marigold" />
-                    ) : (
+                  ) : (
                       <Phone className="h-4 w-4 text-marigold" />
-                    )}
+                  )}
                     Call Me Now (Samvaad)
                   </button>
-                ) : (
+              ) : (
                   <button
                     type="button"
                     onClick={runSimulatedInterviewFixture}
                     disabled={isSimulatingComplete}
                     className="inline-flex items-center gap-2 rounded-full bg-navy px-6 py-3 text-sm font-semibold text-cream shadow-sm transition hover:bg-navy-soft disabled:opacity-50"
                   >
-                    {isSimulatingComplete ? (
+                  {isSimulatingComplete ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin text-marigold" />
-                        Running Simulated Call…
+                      <Loader2 className="h-4 w-4 animate-spin text-marigold" />
+                      Running Simulated Call…
                       </>
-                    ) : (
+                  ) : (
                       <>
-                        <Sparkles className="h-4 w-4 text-marigold" />
-                        Run Simulated Evening Call
+                      <Sparkles className="h-4 w-4 text-marigold" />
+                      Run Simulated Evening Call
                       </>
-                    )}
+                  )}
                   </button>
-                )}
+              )}
 
                 <button
                   type="button"
                   onClick={() => setActiveTab("transcript")}
                   className="rounded-full border border-cream-border bg-paper px-4 py-3 text-xs font-semibold text-navy hover:border-navy"
                 >
-                  Interactive Chat / Mic Fallback
+                Interactive Chat / Mic Fallback
                 </button>
-              </div>
+            </div>
 
-              <div className="mt-5 border-t border-cream-border pt-4">
-                <button
+            <div className="mt-5 border-t border-cream-border pt-4">
+              <button
                   type="button"
                   onClick={() => setShowScheduleSetup((v) => !v)}
                   aria-expanded={showScheduleSetup}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-soft hover:text-navy"
                 >
-                  {showScheduleSetup ? (
+                {showScheduleSetup ? (
                     <ChevronUp className="h-4 w-4" />
-                  ) : (
+                ) : (
                     <ChevronDown className="h-4 w-4" />
-                  )}
+                )}
                   Opt-in Phone Setup &amp; Samvaad Provisioning Status
                 </button>
 
-                {showScheduleSetup && (
+              {showScheduleSetup && (
                   <form onSubmit={handleSaveSchedule} className="mt-4 space-y-4">
-                    {!samvaadLiveReady && (
+                  {!samvaadLiveReady && (
                       <div className="rounded-2xl border border-marigold/40 bg-marigold-tint/60 p-3.5 text-xs text-navy">
-                        <div className="flex items-start gap-2">
-                          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-marigold-deep" />
-                          <div>
-                            <p className="font-semibold">Setup Required for Live Phone Calling</p>
-                            <p className="mt-1 text-navy-soft">
-                              {health.samvaad?.reason}
+                      <div className="flex items-start gap-2">
+                        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-marigold-deep" />
+                        <div>
+                          <p className="font-semibold">Setup Required for Live Phone Calling</p>
+                          <p className="mt-1 text-navy-soft">
+                            {health.samvaad?.reason}
                             </p>
-                            {health.samvaad?.missingFields && health.samvaad.missingFields.length > 0 && (
+                          {health.samvaad?.missingFields && health.samvaad.missingFields.length > 0 && (
                               <p className="mt-1.5 font-mono text-[10px] text-marigold-deep">
-                                Missing: {health.samvaad.missingFields.join(", ")}
+                              Missing: {health.samvaad.missingFields.join(", ")}
                               </p>
-                            )}
+                          )}
                           </div>
-                        </div>
                       </div>
-                    )}
+                    </div>
+                  )}
 
                     <div className="grid gap-3 sm:grid-cols-3">
-                      <label className="block text-xs font-medium text-navy-soft">
-                        Evening Time
+                    <label className="block text-xs font-medium text-navy-soft">
+                      Evening Time
                         <input
                           type="time"
                           value={schedule.callTime}
                           onChange={(e) => setSchedule((s) => ({ ...s, callTime: e.target.value }))}
                           className="mt-1 w-full rounded-xl border border-cream-border bg-paper px-3 py-2 text-sm text-navy"
                         />
-                      </label>
+                    </label>
 
-                      <label className="block text-xs font-medium text-navy-soft">
-                        Timezone
+                    <label className="block text-xs font-medium text-navy-soft">
+                      Timezone
                         <input
                           type="text"
                           value={schedule.timezone}
                           onChange={(e) => setSchedule((s) => ({ ...s, timezone: e.target.value }))}
                           className="mt-1 w-full rounded-xl border border-cream-border bg-paper px-3 py-2 text-sm text-navy"
                         />
-                      </label>
+                    </label>
 
-                      <label className="block text-xs font-medium text-navy-soft">
-                        Spoken Language
+                    <label className="block text-xs font-medium text-navy-soft">
+                      Spoken Language
                         <select
                           value={schedule.languageCode}
                           onChange={(e) => setSchedule((s) => ({ ...s, languageCode: e.target.value }))}
                           className="mt-1 w-full rounded-xl border border-cream-border bg-paper px-3 py-2 text-sm text-navy"
                         >
-                          {SARVAM_LANGUAGES.map((l) => (
+                        {SARVAM_LANGUAGES.map((l) => (
                             <option key={l.code} value={l.code}>
-                              {l.label}
+                            {l.label}
                             </option>
-                          ))}
+                        ))}
                         </select>
-                      </label>
-                    </div>
+                    </label>
+                  </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block text-xs font-medium text-navy-soft">
-                        Phone Number (masked locally; never sent in Demo Mode)
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block text-xs font-medium text-navy-soft">
+                      Phone Number (masked locally; never sent in Demo Mode)
                         <input
                           type="tel"
                           value={phoneInput}
@@ -977,63 +977,63 @@ export function PostMateStudio() {
                           placeholder={schedule.phoneMasked || "+91 98765 43210"}
                           className="mt-1 w-full rounded-xl border border-cream-border bg-paper px-3 py-2 text-sm text-navy"
                         />
-                      </label>
+                    </label>
 
-                      <label className="block text-xs font-medium text-navy-soft">
-                        Draft Tone
+                    <label className="block text-xs font-medium text-navy-soft">
+                      Draft Tone
                         <select
                           value={schedule.tone}
                           onChange={(e) =>
-                            setSchedule((s) => ({ ...s, tone: e.target.value as TonePreset }))
+                          setSchedule((s) => ({ ...s, tone: e.target.value as TonePreset }))
                           }
                           className="mt-1 w-full rounded-xl border border-cream-border bg-paper px-3 py-2 text-sm text-navy"
                         >
-                          <option value="hinglish-authentic">Hinglish Authentic</option>
-                          <option value="crisp-builder">Crisp Builder</option>
-                          <option value="reflective">Reflective</option>
-                        </select>
-                      </label>
-                    </div>
+                        <option value="hinglish-authentic">Hinglish Authentic</option>
+                        <option value="crisp-builder">Crisp Builder</option>
+                        <option value="reflective">Reflective</option>
+                      </select>
+                    </label>
+                  </div>
 
-                    <label className="flex items-start gap-2.5 text-xs text-navy-soft">
-                      <input
+                  <label className="flex items-start gap-2.5 text-xs text-navy-soft">
+                    <input
                         type="checkbox"
                         checked={schedule.optInConfirmed}
                         onChange={(e) =>
-                          setSchedule((s) => ({ ...s, optInConfirmed: e.target.checked }))
+                        setSchedule((s) => ({ ...s, optInConfirmed: e.target.checked }))
                         }
                         className="mt-0.5 h-4 w-4 rounded border-cream-border accent-navy"
                       />
-                      <span>
-                        I explicitly opt in to a single-user evening interview schedule. No unsolicited calls or public auto-posting.
+                    <span>
+                      I explicitly opt in to a single-user evening interview schedule. No unsolicited calls or public auto-posting.
                       </span>
-                    </label>
+                  </label>
 
-                    <button
+                  <button
                       type="submit"
                       className="rounded-full bg-navy px-5 py-2 text-xs font-semibold text-cream hover:bg-navy-soft"
                     >
-                      Save Call Preferences
+                    Save Call Preferences
                     </button>
-                  </form>
-                )}
+                </form>
+              )}
               </div>
-            </section>
+          </section>
 
-            {/* Call History */}
+          {/* Call History */}
             <section className="studio-card rounded-3xl p-5 sm:p-6">
-              <h3 className="font-serif text-lg font-semibold text-navy">Recent Call Log</h3>
-              {callHistory.length === 0 ? (
+            <h3 className="font-serif text-lg font-semibold text-navy">Recent Call Log</h3>
+            {callHistory.length === 0 ? (
                 <p className="mt-2 text-xs text-muted">
-                  No calls recorded yet. Run a simulated evening call above to inspect the full transcript and generated drafts.
+                No calls recorded yet. Run a simulated evening call above to inspect the full transcript and generated drafts.
                 </p>
-              ) : (
+            ) : (
                 <ul className="mt-3 divide-y divide-cream-border">
-                  {callHistory.slice(0, 6).map((call) => (
+                {callHistory.slice(0, 6).map((call) => (
                     <li key={call.id} className="flex items-center justify-between gap-3 py-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span
                             className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                               call.status === "connected"
                                 ? "bg-sage-tint text-sage"
@@ -1042,17 +1042,17 @@ export function PostMateStudio() {
                                   : "bg-cream-deep text-navy-soft"
                             }`}
                           >
-                            {call.status}
+                          {call.status}
                           </span>
-                          <span className="font-mono text-[11px] text-muted">
-                            {new Date(call.createdAt).toLocaleString()}
+                        <span className="font-mono text-[11px] text-muted">
+                          {new Date(call.createdAt).toLocaleString()}
                           </span>
-                        </div>
-                        {call.failureReason && (
-                          <p className="mt-1 text-xs text-muted">{call.failureReason}</p>
-                        )}
                       </div>
-                      {call.turns.length > 0 && (
+                      {call.failureReason && (
+                          <p className="mt-1 text-xs text-muted">{call.failureReason}</p>
+                      )}
+                      </div>
+                    {call.turns.length > 0 && (
                         <button
                           type="button"
                           onClick={() => {
@@ -1061,41 +1061,41 @@ export function PostMateStudio() {
                           }}
                           className="rounded-full border border-cream-border bg-paper px-3 py-1 text-xs font-medium text-navy hover:border-navy"
                         >
-                          View Transcript
+                        View Transcript
                         </button>
-                      )}
+                    )}
                     </li>
-                  ))}
+                ))}
                 </ul>
-              )}
+            )}
             </section>
-          </div>
-        )}
+        </div>
+      )}
 
         {/* TAB 2: TWO-WAY TRANSCRIPT */}
         {activeTab === "transcript" && (
           <section className="studio-card rounded-3xl p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-serif text-xl font-semibold text-navy">
-                  Two-Way Evening Interview
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-serif text-xl font-semibold text-navy">
+                Two-Way Evening Interview
                 </h2>
-                <p className="text-xs text-muted">
-                  Adaptive follow-up conversation (Simulated Demo or optional Browser Voice Fallback).
+              <p className="text-xs text-muted">
+                Adaptive follow-up conversation (Simulated Demo or optional Browser Voice Fallback).
                 </p>
-              </div>
-              <button
+            </div>
+            <button
                 type="button"
                 onClick={runSimulatedInterviewFixture}
                 disabled={isSimulatingComplete}
                 className="rounded-full border border-cream-border bg-cream px-3 py-1.5 text-xs font-semibold text-navy hover:border-marigold"
               >
-                Load Synthetic Call
+              Load Synthetic Call
               </button>
-            </div>
+          </div>
 
-            <div className="mt-4 space-y-3">
-              {turns.map((turn, idx) => (
+          <div className="mt-4 space-y-3">
+            {turns.map((turn, idx) => (
                 <div
                   key={idx}
                   className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
@@ -1104,17 +1104,17 @@ export function PostMateStudio() {
                       : "ml-auto bg-navy text-cream"
                   }`}
                 >
-                  <span className="mb-1 block font-mono text-[10px] uppercase opacity-75">
-                    {turn.role === "agent" ? "Interviewer" : "You"}
+                <span className="mb-1 block font-mono text-[10px] uppercase opacity-75">
+                  {turn.role === "agent" ? "Interviewer" : "You"}
                   </span>
-                  {turn.text}
+                {turn.text}
                 </div>
-              ))}
+            ))}
             </div>
 
-            <form onSubmit={handleSendSimulatedTurn} className="mt-5 space-y-3 border-t border-cream-border pt-4">
-              <div className="flex gap-2">
-                <input
+          <form onSubmit={handleSendSimulatedTurn} className="mt-5 space-y-3 border-t border-cream-border pt-4">
+            <div className="flex gap-2">
+              <input
                   type="text"
                   value={replyInput}
                   onChange={(e) => setReplyInput(e.target.value)}
@@ -1122,46 +1122,46 @@ export function PostMateStudio() {
                   aria-label="Your interview reply"
                   className="flex-1 rounded-full border border-cream-border bg-paper px-4 py-2.5 text-sm text-navy placeholder:text-muted/70"
                 />
-                <button
+              <button
                   type="submit"
                   disabled={isTurnBusy || !replyInput.trim()}
                   className="inline-flex items-center gap-1.5 rounded-full bg-navy px-4 py-2.5 text-xs font-semibold text-cream hover:bg-navy-soft disabled:opacity-50"
                 >
-                  {isTurnBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                {isTurnBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                   Reply
                 </button>
-              </div>
+            </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <button
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
                   type="button"
                   onClick={() => setShowBrowserFallback((v) => !v)}
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-navy-soft hover:text-navy"
                 >
-                  <Mic className="h-3.5 w-3.5 text-marigold-deep" />
-                  {showBrowserFallback ? "Hide Browser Mic Fallback" : "Optional: Browser Mic Fallback (Saaras)"}
+                <Mic className="h-3.5 w-3.5 text-marigold-deep" />
+                {showBrowserFallback ? "Hide Browser Mic Fallback" : "Optional: Browser Mic Fallback (Saaras)"}
                 </button>
 
-                <button
+              <button
                   type="button"
                   onClick={handleCompleteCurrentTranscript}
                   disabled={isSimulatingComplete}
                   className="inline-flex items-center gap-1.5 rounded-full bg-marigold px-4 py-2 text-xs font-semibold text-navy hover:bg-marigold/90 disabled:opacity-50"
                 >
-                  {isSimulatingComplete ? (
+                {isSimulatingComplete ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
+                ) : (
                     <MessageSquare className="h-3.5 w-3.5" />
-                  )}
+                )}
                   Finish Call &amp; Create Drafts
                 </button>
-              </div>
+            </div>
 
-              {showBrowserFallback && (
+            {showBrowserFallback && (
                 <div className="rounded-2xl border border-dashed border-cream-border bg-cream/50 p-3 text-xs text-muted">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span>Speak a short reply (≤20s) to transcribe via Saaras into the box above.</span>
-                    <button
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>Speak a short reply (≤20s) to transcribe via Saaras into the box above.</span>
+                  <button
                       type="button"
                       onClick={toggleBrowserMicFallback}
                       disabled={isMicTranscribing}
@@ -1171,56 +1171,56 @@ export function PostMateStudio() {
                           : "border border-cream-border bg-paper text-navy"
                       }`}
                     >
-                      {isMicTranscribing ? (
+                    {isMicTranscribing ? (
                         <>
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          Transcribing…
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Transcribing…
                         </>
-                      ) : isMicRecording ? (
+                    ) : isMicRecording ? (
                         <>
-                          <Square className="h-3 w-3 fill-current" />
-                          Stop Mic
+                        <Square className="h-3 w-3 fill-current" />
+                        Stop Mic
                         </>
-                      ) : (
+                    ) : (
                         <>
-                          <Mic className="h-3.5 w-3.5 text-marigold-deep" />
-                          Speak Reply
+                        <Mic className="h-3.5 w-3.5 text-marigold-deep" />
+                        Speak Reply
                         </>
-                      )}
+                    )}
                     </button>
-                  </div>
                 </div>
-              )}
+              </div>
+            )}
             </form>
-          </section>
-        )}
+        </section>
+      )}
 
         {/* TAB 3: POST INBOX & FOCUSED EDITOR */}
         {activeTab === "inbox" && (
           <div className="space-y-5">
-            {drafts.length === 0 ? (
+          {drafts.length === 0 ? (
               <section className="studio-card rounded-3xl p-8 text-center">
-                <Sparkles className="mx-auto h-7 w-7 text-marigold-deep" />
-                <h2 className="mt-3 font-serif text-xl font-semibold text-navy">
-                  Your Post Inbox is empty
+              <Sparkles className="mx-auto h-7 w-7 text-marigold-deep" />
+              <h2 className="mt-3 font-serif text-xl font-semibold text-navy">
+                Your Post Inbox is empty
                 </h2>
-                <p className="mt-1 text-xs text-muted">
-                  Run a simulated evening call or finish a transcript to generate fact-grounded LinkedIn &amp; X drafts.
+              <p className="mt-1 text-xs text-muted">
+                Run a simulated evening call or finish a transcript to generate fact-grounded LinkedIn &amp; X drafts.
                 </p>
-                <button
+              <button
                   type="button"
                   onClick={runSimulatedInterviewFixture}
                   disabled={isSimulatingComplete}
                   className="mt-4 inline-flex items-center gap-2 rounded-full bg-navy px-5 py-2.5 text-xs font-semibold text-cream"
                 >
-                  Run Simulated Evening Call
+                Run Simulated Evening Call
                 </button>
-              </section>
-            ) : (
+            </section>
+          ) : (
               <>
-                {/* Inbox Selector Strip */}
+              {/* Inbox Selector Strip */}
                 <section aria-label="Post Inbox" className="flex gap-2 overflow-x-auto pb-1">
-                  {drafts.map((d) => {
+                {drafts.map((d) => {
                     const selected = activeDraft?.id === d.id;
                     return (
                       <button
@@ -1234,38 +1234,38 @@ export function PostMateStudio() {
                             : "border-cream-border bg-cream/60 hover:border-navy/40"
                         }`}
                       >
-                        <span className="block font-mono text-[10px] font-semibold uppercase text-marigold-deep">
-                          {d.platform}
+                      <span className="block font-mono text-[10px] font-semibold uppercase text-marigold-deep">
+                        {d.platform}
                         </span>
-                        <span className="text-xs font-semibold text-navy">{d.title}</span>
-                      </button>
-                    );
+                      <span className="text-xs font-semibold text-navy">{d.title}</span>
+                    </button>
+                  );
                   })}
                 </section>
 
-                {/* Focused Editor */}
+              {/* Focused Editor */}
                 {activeDraft && (
                   <section className="studio-card rounded-3xl p-5 sm:p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-navy px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-cream">
-                          {activeDraft.platform}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-navy px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-cream">
+                        {activeDraft.platform}
                         </span>
-                        <h2 className="font-serif text-lg font-semibold text-navy">
-                          {activeDraft.title}
+                      <h2 className="font-serif text-lg font-semibold text-navy">
+                        {activeDraft.title}
                         </h2>
-                      </div>
-                      <span
+                    </div>
+                    <span
                         className={`font-mono text-xs ${
                           overX ? "font-semibold text-rust" : "text-muted"
                         }`}
                       >
-                        {activeDraft.content.length}
+                      {activeDraft.content.length}
                         {activeDraft.platform === "x" ? " / 280" : " chars"}
                       </span>
-                    </div>
+                  </div>
 
-                    <textarea
+                  <textarea
                       rows={activeDraft.platform === "x" ? 4 : 7}
                       value={activeDraft.content}
                       onChange={(e) => updateDraftContent(activeDraft.id, e.target.value)}
@@ -1273,98 +1273,98 @@ export function PostMateStudio() {
                       className="mt-3 w-full resize-y rounded-2xl border border-cream-border bg-paper p-4 text-sm leading-relaxed text-navy"
                     />
 
-                    {activeDraft.groundingNotes.length > 0 && (
+                  {activeDraft.groundingNotes.length > 0 && (
                       <p className="mt-2 text-xs text-sage">
-                        ✓ {activeDraft.groundingNotes[0]}
+                       {activeDraft.groundingNotes[0]}
                       </p>
-                    )}
+                  )}
 
                     {activeRanking && (
                       <div className="mt-3 rounded-2xl bg-cream-deep/70 p-3 text-xs">
-                        <div className="flex flex-wrap gap-3 font-mono text-[11px] text-navy">
-                          <span>Grounded: {Math.round(activeRanking.groundedProbability * 100)}%</span>
-                          <span>Hook: {Math.round(activeRanking.hookScore * 100)}%</span>
-                          <span>Hinglish: {Math.round(activeRanking.hinglishNaturalness * 100)}%</span>
-                          <span>Fit: {activeRanking.recommendedPlatform.toUpperCase()}</span>
-                        </div>
-                        <p className="mt-1 text-muted">{activeRanking.summary}</p>
+                      <div className="flex flex-wrap gap-3 font-mono text-[11px] text-navy">
+                        <span>Grounded: {Math.round(activeRanking.groundedProbability * 100)}%</span>
+                        <span>Hook: {Math.round(activeRanking.hookScore * 100)}%</span>
+                        <span>Hinglish: {Math.round(activeRanking.hinglishNaturalness * 100)}%</span>
+                        <span>Fit: {activeRanking.recommendedPlatform.toUpperCase()}</span>
                       </div>
-                    )}
+                      <p className="mt-1 text-muted">{activeRanking.summary}</p>
+                    </div>
+                  )}
 
                     {/* Primary Export Actions */}
                     <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <button
+                    <button
                         type="button"
                         onClick={() => void copyDraft(activeDraft)}
                         className="inline-flex items-center gap-1.5 rounded-full bg-navy px-4 py-2 text-xs font-semibold text-cream hover:bg-navy-soft"
                       >
-                        {copiedId === activeDraft.id ? (
+                      {copiedId === activeDraft.id ? (
                           <>
-                            <Check className="h-3.5 w-3.5 text-marigold" />
-                            Copied
+                          <Check className="h-3.5 w-3.5 text-marigold" />
+                          Copied
                           </>
-                        ) : (
+                      ) : (
                           <>
-                            <Copy className="h-3.5 w-3.5" />
-                            Copy Draft
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy Draft
                           </>
-                        )}
+                      )}
                       </button>
 
-                      <a
+                    <a
                         href={shareUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 rounded-full border border-cream-border bg-paper px-4 py-2 text-xs font-semibold text-navy hover:border-navy"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Share Manually
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Share Manually
                       </a>
 
-                      <button
+                    <button
                         type="button"
                         onClick={() => saveCurrentToJournal("ready")}
                         className="inline-flex items-center gap-1.5 rounded-full bg-marigold px-4 py-2 text-xs font-semibold text-navy hover:bg-marigold/90"
                       >
-                        <Save className="h-3.5 w-3.5" />
-                        Save
+                      <Save className="h-3.5 w-3.5" />
+                      Save
                       </button>
-                    </div>
+                  </div>
 
-                    {/* Progressive Disclosure: Refinement Tools */}
+                  {/* Progressive Disclosure: Refinement Tools */}
                     <div className="mt-5 border-t border-cream-border pt-4">
-                      <button
+                    <button
                         type="button"
                         onClick={() => setShowRefinements((v) => !v)}
                         aria-expanded={showRefinements}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-soft hover:text-navy"
                       >
-                        {showRefinements ? (
+                      {showRefinements ? (
                           <ChevronUp className="h-4 w-4" />
-                        ) : (
+                      ) : (
                           <ChevronDown className="h-4 w-4" />
-                        )}
+                      )}
                         Refinement Tools (Mayura, Bulbul, Prism, Dictate, Document AI, .SRT)
                       </button>
 
-                      {showRefinements && (
+                    {showRefinements && (
                         <div className="mt-4 space-y-4">
-                          <div className="flex flex-wrap gap-2">
-                            <button
+                        <div className="flex flex-wrap gap-2">
+                          <button
                               type="button"
                               onClick={handleRankWithPrism}
                               disabled={isRanking}
                               className="inline-flex items-center gap-1.5 rounded-full border border-cream-border bg-paper px-3 py-1.5 text-xs font-semibold text-navy"
                             >
-                              {isRanking ? (
+                            {isRanking ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
+                            ) : (
                                 <Award className="h-3.5 w-3.5 text-marigold-deep" />
-                              )}
+                            )}
                               Rank (Prism)
                             </button>
 
-                            <button
+                          <button
                               type="button"
                               onClick={toggleDictateEdit}
                               disabled={isDictateBusy}
@@ -1374,26 +1374,26 @@ export function PostMateStudio() {
                                   : "border border-cream-border bg-paper text-navy"
                               }`}
                             >
-                              {isDictateBusy ? (
+                            {isDictateBusy ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : isDictating ? (
+                            ) : isDictating ? (
                                 <Square className="h-3 w-3 fill-current" />
-                              ) : (
+                            ) : (
                                 <Mic className="h-3.5 w-3.5 text-marigold-deep" />
-                              )}
+                            )}
                               {isDictating ? "Stop Dictate" : "Dictate Voice Edit"}
                             </button>
 
-                            <button
+                          <button
                               type="button"
                               onClick={() => downloadSrt(activeDraft)}
                               className="inline-flex items-center gap-1.5 rounded-full border border-cream-border bg-paper px-3 py-1.5 text-xs font-medium text-navy-soft"
                             >
-                              <Download className="h-3.5 w-3.5" />
-                              .SRT Captions
+                            <Download className="h-3.5 w-3.5" />
+                            .SRT Captions
                             </button>
 
-                            <input
+                          <input
                               ref={ocrFileRef}
                               type="file"
                               accept="image/*,.pdf"
@@ -1406,125 +1406,125 @@ export function PostMateStudio() {
                                 }
                               }}
                             />
-                            <button
+                          <button
                               type="button"
                               onClick={() => ocrFileRef.current?.click()}
                               disabled={isOcrLoading}
                               className="inline-flex items-center gap-1.5 rounded-full border border-cream-border bg-paper px-3 py-1.5 text-xs font-medium text-navy-soft"
                             >
-                              <FileText className="h-3.5 w-3.5 text-marigold-deep" />
-                              {isOcrLoading ? "Parsing Note…" : "Attach Handwritten Note"}
+                            <FileText className="h-3.5 w-3.5 text-marigold-deep" />
+                            {isOcrLoading ? "Parsing Note…" : "Attach Handwritten Note"}
                             </button>
-                          </div>
+                        </div>
 
-                          {/* Mayura + Bulbul */}
+                        {/* Mayura + Bulbul */}
                           <div className="rounded-2xl border border-cream-border bg-cream/60 p-4">
-                            <div className="grid gap-2 sm:grid-cols-3">
-                              <select
+                          <div className="grid gap-2 sm:grid-cols-3">
+                            <select
                                 aria-label="Target translation language"
                                 value={translateTarget}
                                 onChange={(e) => setTranslateTarget(e.target.value)}
                                 className="rounded-xl border border-cream-border bg-paper px-2.5 py-2 text-xs text-navy"
                               >
-                                {SARVAM_LANGUAGES.map((l) => (
+                              {SARVAM_LANGUAGES.map((l) => (
                                   <option key={l.code} value={l.code}>
-                                    {l.label}
+                                  {l.label}
                                   </option>
-                                ))}
+                              ))}
                               </select>
-                              <select
+                            <select
                                 aria-label="Translation style mode"
                                 value={translateMode}
                                 onChange={(e) =>
-                                  setTranslateMode(
+                                setTranslateMode(
                                     e.target.value as "code-mixed" | "modern-colloquial" | "formal"
                                   )
                                 }
                                 className="rounded-xl border border-cream-border bg-paper px-2.5 py-2 text-xs text-navy"
                               >
-                                <option value="code-mixed">Code-Mixed</option>
-                                <option value="modern-colloquial">Modern Colloquial</option>
-                                <option value="formal">Formal</option>
-                              </select>
-                              <select
+                              <option value="code-mixed">Code-Mixed</option>
+                              <option value="modern-colloquial">Modern Colloquial</option>
+                              <option value="formal">Formal</option>
+                            </select>
+                            <select
                                 aria-label="Output script"
                                 value={translateScript}
                                 onChange={(e) =>
-                                  setTranslateScript(e.target.value as "native" | "roman")
+                                setTranslateScript(e.target.value as "native" | "roman")
                                 }
                                 className="rounded-xl border border-cream-border bg-paper px-2.5 py-2 text-xs text-navy"
                               >
-                                <option value="native">Native Script</option>
-                                <option value="roman">Romanized</option>
-                              </select>
-                            </div>
+                              <option value="native">Native Script</option>
+                              <option value="roman">Romanized</option>
+                            </select>
+                          </div>
 
-                            <div className="mt-3 flex flex-wrap gap-2">
-                              <button
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <button
                                 type="button"
                                 onClick={handleTranslateActive}
                                 disabled={isTranslating}
                                 className="inline-flex items-center gap-1.5 rounded-full bg-navy px-4 py-1.5 text-xs font-semibold text-cream"
                               >
-                                {isTranslating ? (
+                              {isTranslating ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : (
+                              ) : (
                                   <Languages className="h-3.5 w-3.5 text-marigold" />
-                                )}
+                              )}
                                 Translate (Mayura)
                               </button>
-                              <button
+                            <button
                                 type="button"
                                 onClick={handleSpeakPreview}
                                 disabled={isSynthesizing}
                                 className="inline-flex items-center gap-1.5 rounded-full border border-cream-border bg-paper px-4 py-1.5 text-xs font-semibold text-navy"
                               >
-                                {isSynthesizing ? (
+                              {isSynthesizing ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : (
+                              ) : (
                                   <Volume2 className="h-3.5 w-3.5 text-marigold-deep" />
-                                )}
+                              )}
                                 Listen (Bulbul)
                               </button>
-                            </div>
+                          </div>
 
-                            {translatedText && (
+                          {translatedText && (
                               <div className="mt-3 rounded-xl border border-cream-border bg-paper p-3 text-xs">
-                                <span className="font-mono text-[10px] text-muted">{translateMeta}</span>
-                                <p className="mt-1 whitespace-pre-wrap text-sm text-navy">{translatedText}</p>
-                              </div>
-                            )}
+                              <span className="font-mono text-[10px] text-muted">{translateMeta}</span>
+                              <p className="mt-1 whitespace-pre-wrap text-sm text-navy">{translatedText}</p>
+                            </div>
+                          )}
 
                             {ttsNote && <p className="mt-2 text-xs text-muted">{ttsNote}</p>}
                             {audioUrl && (
                               <audio controls src={audioUrl} className="mt-2 w-full">
-                                Your browser does not support audio playback.
+                              Your browser does not support audio playback.
                               </audio>
-                            )}
+                          )}
                           </div>
-                        </div>
-                      )}
+                      </div>
+                    )}
                     </div>
-                  </section>
-                )}
+                </section>
+              )}
               </>
-            )}
+          )}
           </div>
-        )}
+      )}
 
         {/* Concise Transparency Footer */}
         <footer className="mt-10 text-center text-[11px] leading-relaxed text-muted">
-          PostMate · Samvaad Voice Agents ({samvaadLiveReady ? "configured" : "setup required"}) · Saaras, Sarvam 105B, Mayura, Bulbul, Dictate, Prism &amp; Document AI ({health.mode} mode) · Local-first, no auto-posting.
+        PostMate · Samvaad Voice Agents ({samvaadLiveReady ? "configured" : "setup required"}) · Saaras, Sarvam 105B, Mayura, Bulbul, Dictate, Prism &amp; Document AI ({health.mode} mode) · Local-first, no auto-posting.
         </footer>
-      </main>
+    </main>
 
-      <JournalDrawer
+    <JournalDrawer
         open={journalOpen}
         entries={journalEntries}
         onClose={() => setJournalOpen(false)}
         onSelect={loadJournalEntry}
         onDelete={(id: string) => setJournalEntries((prev) => deleteJournalEntry(prev, id))}
       />
-    </div>
-  );
+  </div>
+);
 }
