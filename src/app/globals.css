@@ -1,20 +1,28 @@
 @import "tailwindcss";
 
+/*
+  PostMate — dark editorial.
+  Near-black paper, warm off-white ink, one accent (ochre) used only where it
+  carries meaning: the live state, the primary action, the grounded verdict.
+  No gradients as decoration, no glass, no glow. Hierarchy comes from type size,
+  weight and hairline rules rather than from cards.
+*/
+
 :root {
-  --cream: #fbf7f0;
-  --paper: #fffdf9;
-  --cream-deep: #f2ebe0;
-  --cream-border: #e4d8c7;
-  --navy: #16213e;
-  --navy-soft: #2e3a59;
-  --muted: #5d6880;
-  --marigold: #e89a2c;
-  --marigold-deep: #b86c08;
-  --marigold-tint: #fef3de;
-  --sage: #2f6f5e;
-  --sage-tint: #e8f3ef;
-  --rust: #b44332;
-  --rust-tint: #fbece9;
+  --cream: #0b0c0e;
+  --paper: #12141a;
+  --cream-deep: #171a21;
+  --cream-border: #23272f;
+  --navy: #ecebe7;
+  --navy-soft: #c6c5c0;
+  --muted: #8b9098;
+  --marigold: #d8a25a;
+  --marigold-deep: #e8c08a;
+  --marigold-tint: #1e1a14;
+  --sage: #85b79c;
+  --sage-tint: #12201a;
+  --rust: #d97066;
+  --rust-tint: #221413;
 }
 
 @theme inline {
@@ -39,65 +47,64 @@
 
 html,
 body {
+  height: 100%;
+}
+
+body {
   background: var(--cream);
   color: var(--navy);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-body {
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(232, 154, 44, 0.08), transparent 36%),
-    radial-gradient(circle at 88% 12%, rgba(22, 33, 62, 0.05), transparent 32%);
-  min-height: 100vh;
+::selection {
+  background: var(--marigold);
+  color: #0b0c0e;
 }
 
-*:focus-visible {
-  outline: 2.5px solid var(--marigold);
-  outline-offset: 2px;
+/* A label is a label: small, mono, tracked, quiet. Used for every field name,
+   status and count so the eye can skip them and land on the prose. */
+.label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.hairline {
+  border-color: var(--cream-border);
+}
+
+/* One motion moment for the live state, and nothing else that moves on its own. */
+@keyframes postmate-breathe {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.live-dot {
+  animation: postmate-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes postmate-rule {
+  0% { transform: scaleX(0.2); opacity: 0.4; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+
+.empty-rule {
+  transform-origin: left center;
+  animation: postmate-rule 900ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .live-dot,
+  .empty-rule {
+    animation: none;
   }
-}
-
-.studio-card {
-  background: var(--paper);
-  border: 1px solid var(--cream-border);
-  box-shadow: 0 2px 10px rgba(22, 33, 62, 0.04);
-}
-
-/* Two deliberate moments of motion, hand-written: the live call pulse and the
-   empty journal aurora. No animation dependency for two effects. */
-@keyframes postmate-rise {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes postmate-aurora {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.aurora {
-  background: linear-gradient(120deg, #e8f3ef, #fef3de, #f2ebe0, #e8f3ef);
-  background-size: 300% 300%;
-  animation: postmate-aurora 9s ease-in-out infinite;
-  filter: blur(1px);
-}
-
-main > section {
-  animation: postmate-rise 240ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aurora, main > section { animation: none; }
 }

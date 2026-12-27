@@ -524,3 +524,19 @@ export function clearDraftsForInterview(interviewId: string): number {
     .run(interviewId);
   return Number(result.changes);
 }
+
+export interface RecentDraft extends DraftRow {
+  scheduled_for: string;
+  interview_status: string;
+}
+
+/** The post inbox is across interviews, not per selection: drafts are the unit of work. */
+export function listRecentDrafts(limit = 60): RecentDraft[] {
+  return getDb()
+    .prepare(
+      `SELECT d.*, i.scheduled_for AS scheduled_for, i.status AS interview_status
+       FROM drafts d JOIN interviews i ON i.id = d.interview_id
+       ORDER BY d.created_at DESC LIMIT ?`
+    )
+    .all(limit) as unknown as RecentDraft[];
+}
