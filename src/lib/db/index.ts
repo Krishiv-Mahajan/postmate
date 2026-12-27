@@ -1,9 +1,16 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SCHEMA_SQL } from "./schema";
 
 let handle: DatabaseSync | null = null;
+let storageMode: "disk" | "ephemeral" = "disk";
+let resolvedPath: string | null = null;
+
+export function getStorageMode(): "disk" | "ephemeral" {
+  return storageMode;
+}
 
 export function resolveDbPath(): string {
   const configured = process.env.POSTMATE_DB_PATH?.trim();
@@ -15,18 +22,40 @@ export function resolveDbPath(): string {
  * Lazily opened so `next build` never creates a database file while it is only
  * reading route modules, and so tests can point POSTMATE_DB_PATH at a temp file.
  */
-export function getDb(): DatabaseSync {
-  if (handle) return handle;
-  const file = resolveDbPath();
-  if (file !== ":memory:") {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-  }
+function openAt(file: string): DatabaseSync {
+  if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   if (file !== ":memory:") db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA foreign_keys = ON");
   db.exec(SCHEMA_SQL);
-  handle = db;
   return db;
+}
+
+/**
+ * Some hosts (Vercel's serverless filesystem) are read-only outside /tmp. Rather
+ * than fail every route, fall back to an ephemeral file and report that honestly
+ * through /api/health so the UI can say the data resets.
+ */
+export function getDb(): DatabaseSync {
+  if (handle) return handle;
+  const file = resolveDbPath();
+  try {
+    handle = openAt(file);
+    storageMode = "disk";
+    resolvedPath = file;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code !== "EROFS" && code !== "EACCES" && code !== "EPERM") throw err;
+    const fallback = path.join(os.tmpdir(), "postmate.db");
+    handle = openAt(fallback);
+    storageMode = "ephemeral";
+    resolvedPath = fallback;
+  }
+  return handle;
+}
+
+export function getResolvedDbPath(): string | null {
+  return resolvedPath;
 }
 
 export function resetDbForTests(): void {

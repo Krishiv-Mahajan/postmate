@@ -41,6 +41,7 @@ interface Profile {
 
 interface Health {
   mode: "live" | "demo";
+  storage?: "disk" | "ephemeral";
   models: Record<string, string>;
 }
 
@@ -395,11 +396,23 @@ export function PostMateApp() {
                   />
                 </div>
 
-                {!voice?.configured && (
+                {health?.storage === "ephemeral" && (
+                  <p className="border-t border-cream-border pt-5 text-[13px] leading-relaxed text-muted">
+                    <span className="mr-2 inline-block h-2 w-2 translate-y-[-1px] bg-marigold" />
+                    This host has no writable disk, so interviews and drafts live in temporary storage and reset when the
+                    server restarts. Everything else is real.
+                  </p>
+                )}
+
+                {voice && !voice.configured && (
                   <p className="border-t border-cream-border pt-5 text-[13px] leading-relaxed text-muted">
                     <span className="mr-2 inline-block h-2 w-2 translate-y-[-1px] bg-rust" />
-                    Telephony is not configured on this server, so no call is placed. Missing:{" "}
-                    <span className="num text-navy-soft">{voice?.missing.join(" ")}</span>
+                    Telephony is not configured on this server, so no call is placed.
+                    {voice.missing.length > 0 && (
+                      <>
+                        {" "}Missing: <span className="num text-navy-soft">{voice.missing.join(" ")}</span>
+                      </>
+                    )}
                   </p>
                 )}
               </section>

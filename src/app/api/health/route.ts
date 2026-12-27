@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDeploymentGuardStatus, getSarvamConfig } from "@/lib/sarvam/config";
+import { getStorageMode } from "@/lib/db";
 import { getSamvaadProvisioningStatus } from "@/lib/sarvam/samvaad";
 
 export async function GET() {
@@ -9,6 +10,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     mode: cfg.apiKey ? "live" : "demo",
+    storage: getStorageMode(),
     deploymentGuard: guard,
     samvaad,
     models: {
