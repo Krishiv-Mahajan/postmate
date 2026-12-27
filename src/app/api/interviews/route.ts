@@ -15,6 +15,18 @@ const CreateSchema = z.object({
 });
 
 export async function GET() {
+  try {
+    return await readInterviews();
+  } catch (err) {
+    const e = err as NodeJS.ErrnoException;
+    return NextResponse.json(
+      { error: sanitizeErrorMessage(`${e.code ?? e.name}: ${e.message}`) },
+      { status: 500 }
+    );
+  }
+}
+
+async function readInterviews() {
   const profile = ensureProfile();
   const interviews = listInterviews(profile.id, 30);
   return NextResponse.json({

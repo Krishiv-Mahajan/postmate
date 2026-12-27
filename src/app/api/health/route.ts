@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
 import { getDeploymentGuardStatus, getSarvamConfig } from "@/lib/sarvam/config";
-import { getStorageMode } from "@/lib/db";
+import { getDb, getResolvedDbPath, getStorageMode } from "@/lib/db";
 import { getSamvaadProvisioningStatus } from "@/lib/sarvam/samvaad";
+
+function probeStorage(): { storage: "disk" | "ephemeral"; storagePath: string | null; storageError?: string } {
+  try {
+    getDb();
+    return { storage: getStorageMode(), storagePath: getResolvedDbPath() };
+  } catch (err) {
+    const e = err as NodeJS.ErrnoException;
+    return { storage: "disk", storagePath: getResolvedDbPath(), storageError: `${e.code ?? e.name}: ${e.message}` };
+  }
+}
 
 export async function GET() {
   const cfg = getSarvamConfig();
@@ -10,7 +20,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     mode: cfg.apiKey ? "live" : "demo",
-    storage: getStorageMode(),
+    ...probeStorage(),
     deploymentGuard: guard,
     samvaad,
     models: {
