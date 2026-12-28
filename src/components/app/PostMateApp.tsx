@@ -12,6 +12,7 @@ interface Interview {
   duration_s: number | null;
   interaction_id: string | null;
   transcript_language: string | null;
+  transcript_source?: string | null;
   transcript_json: string | null;
   notes_page_id: string | null;
   notes_digest: string | null;
@@ -172,6 +173,38 @@ export function PostMateApp() {
       setSelectedId(res.interview.id);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Could not schedule.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const openExample = async () => {
+    setBusy("example");
+    setNotice(null);
+    try {
+      const res = await postJson<{
+        interviewId: string;
+        created: boolean;
+        drafts: number;
+        grounded: number;
+        sources: number;
+        note?: string;
+        error?: string;
+      }>("/api/demo/example", {});
+      if (res.error) {
+        setNotice(res.error);
+        return;
+      }
+      await load();
+      setSelectedId(res.interviewId);
+      setTab("inbox");
+      setNotice(
+        res.created
+          ? `Worked example: ${res.sources} sources, ${res.drafts} drafts, ${res.grounded} passed the grounding check. No call was placed.`
+          : (res.note ?? "The worked example is open. No call was placed.")
+      );
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not open the example.");
     } finally {
       setBusy(null);
     }
@@ -361,14 +394,32 @@ export function PostMateApp() {
                 </div>
 
                 <div className="space-y-3">
-                  <button
-                    onClick={callNow}
-                    disabled={busy === "call"}
-                    className="w-full rounded-[3px] bg-marigold px-4 py-3.5 text-[15px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
-                  >
-                    {busy === "call" ? "Dialling" : "Call me now"}
-                  </button>
+                  {!voice?.configured && (
+                    <>
+                      <button
+                        onClick={openExample}
+                        disabled={busy === "example"}
+                        className="w-full rounded-[3px] bg-marigold px-4 py-3.5 text-[15px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
+                      >
+                        {busy === "example" ? "Opening" : "Open a worked example"}
+                      </button>
+                      <p className="text-[13px] leading-relaxed text-muted">
+                        A sample call and page, already grounded and drafted. No phone, no key, nothing invented.
+                      </p>
+                    </>
+                  )}
                   <div className="grid grid-cols-2 gap-3">
+                    <button
+                      onClick={callNow}
+                      disabled={busy === "call"}
+                      className={
+                        voice?.configured
+                          ? "rounded-[3px] bg-marigold px-4 py-3.5 text-[15px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
+                          : "rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
+                      }
+                    >
+                      {busy === "call" ? "Dialling" : "Call me now"}
+                    </button>
                     <button
                       onClick={scheduleTonight}
                       disabled={busy === "schedule"}
@@ -376,14 +427,23 @@ export function PostMateApp() {
                     >
                       Schedule tonight
                     </button>
-                    <button
-                      onClick={() => fileRef.current?.click()}
-                      disabled={busy === "page"}
-                      className="rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
-                    >
-                      {busy === "page" ? "Reading" : "Add a page"}
-                    </button>
                   </div>
+                  <button
+                    onClick={() => fileRef.current?.click()}
+                    disabled={busy === "page"}
+                    className="w-full rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
+                  >
+                    {busy === "page" ? "Reading" : "Add a page"}
+                  </button>
+                  {voice?.configured && (
+                    <button
+                      onClick={openExample}
+                      disabled={busy === "example"}
+                      className="w-full rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
+                    >
+                      {busy === "example" ? "Opening" : "Open a worked example"}
+                    </button>
+                  )}
                   <input
                     ref={fileRef}
                     type="file"
@@ -470,6 +530,13 @@ export function PostMateApp() {
                     <p className="mt-5 border-t border-cream-border pt-4 text-[13px] text-muted">
                       Only your turns become sources. The agent&apos;s questions never do.
                     </p>
+                    {selected.transcript_source === "sample" && (
+                      <p className="mt-4 border-t border-cream-border pt-4 text-[13px] leading-relaxed text-muted">
+                        <span className="mr-2 inline-block h-2 w-2 translate-y-[-1px] bg-rust" />
+                        Sample transcript, written for the worked example. No call was placed, and the drafts below were
+                        built from it by the same code that runs on a real one.
+                      </p>
+                    )}
                   </div>
                 )}
 

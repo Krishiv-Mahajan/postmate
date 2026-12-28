@@ -186,18 +186,36 @@ export function buildDeterministicDrafts(sources: GroundingSource[]): Array<{ pl
   const sentences = sources.flatMap((source) => splitSentences(source.text)).filter((s) => s.length > 12);
   if (sentences.length === 0) return [];
 
-  const linkedin = sentences.slice(0, 3).join(" ");
-  const linkedinAlt = sentences.slice(1, 3).join(" ") || linkedin;
-  const x = sentences
-    .slice()
-    .sort((a, b) => a.length - b.length)
-    .find((s) => s.length <= 260) ?? sentences[0].slice(0, 260);
+  // Prefer the sentences that carry the most information, then put the chosen
+  // ones back in the order they were said. Nothing is rewritten or truncated
+  // mid-word: every character here came from the source set, which is what keeps
+  // the grounding check honest in demo mode too.
+  const byLength = [...sentences].sort((a, b) => b.length - a.length);
+  const picked = byLength.slice(0, Math.min(3, sentences.length));
+  const ordered = sentences.filter((sentence) => picked.includes(sentence));
+
+  const linkedin = ordered.join(" ");
+  const linkedinAlt = ordered.slice(1).join(" ") || linkedin;
+
+  const xParts: string[] = [];
+  for (const sentence of byLength) {
+    if (xParts.length === 0) {
+      xParts.push(sentence);
+      continue;
+    }
+    const candidate = [...xParts, sentence].join(" ");
+    if (candidate.length > 250) continue;
+    xParts.push(sentence);
+    if (candidate.length >= 120) break;
+  }
+  const x = xParts.join(" ");
+  const xLater = ordered.find((sentence) => !xParts.includes(sentence)) ?? x;
 
   return [
     { platform: "linkedin", title: "Your words, in order", content: linkedin },
     { platform: "linkedin", title: "The short version", content: linkedinAlt },
     { platform: "x", title: "One line", content: x },
-    { platform: "x", title: "One line, later detail", content: (sentences[1] ?? x).slice(0, 260) },
+    { platform: "x", title: "One line, later detail", content: xLater },
   ];
 }
 
