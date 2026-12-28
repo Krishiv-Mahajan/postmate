@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "demo:rehearsal": "node scripts/simulate-call.mjs"
+    "demo:rehearsal": "node scripts/simulate-call.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

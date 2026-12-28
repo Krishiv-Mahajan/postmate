@@ -62,7 +62,7 @@ Nothing in this repo calls a recording a phone call, or a mock a live run.
 
 ## Architecture, briefly
 
-- **Next.js 15 App Router**, TypeScript strict, Tailwind 4, Vitest. 75 tests.
+- **Next.js 15 App Router**, TypeScript strict, Tailwind 4, Vitest. 81 tests.
 - **SQLite through Node's built-in `node:sqlite`** — no native build, no paid database. One box with a disk (Railway/Render/Fly free tier with a volume, or a laptop). The call is placed by a server process and lands on a webhook minutes later, so the schedule cannot live in `localStorage`. Swapping to Postgres is one file: `src/lib/db/index.ts`.
 - **Duplicate-call prevention, two independent layers.** `BEGIN IMMEDIATE` plus a guarded `UPDATE` claims a due job exactly once; a call can only leave `scheduled` through a single conditional `UPDATE`; and one interview per (profile, scheduled slot) by unique key. Tested with two scheduler ticks in a row: one dial.
 - **A call needs explicit consent in the request.** `POST /api/calls/outbound` refuses without `optInConfirmed: true`, because a call rings a real phone.
@@ -75,18 +75,65 @@ Nothing in this repo calls a recording a phone call, or a mock a live run.
 - `/` is the product: Home, Interviews, Post Inbox, Journal.
 - `/studio` is the original single-page studio from the first build (recorder, translate, dictate, rank, simulated evening call). It is kept because it still holds controls the four-area app does not show yet, and it labels its own simulated state plainly.
 
-## Setup
+## Run it
+
+**Prerequisites:** Node 22.13 or newer and npm. The database is SQLite through Node's built-in `node:sqlite`, so there is nothing to install, no service to start and no Docker. Tested on Node 22.24.
 
 ```bash
+git clone https://github.com/Krishiv-Mahajan/postmate
+cd postmate
 npm install
-cp .env.example .env.local     # SARVAM_API_KEY, optional VOICE_AGENTS_*
-npm run dev
+cp .env.example .env.local     # every value in it can stay blank
+npm run dev                    # http://localhost:3000
 ```
 
-Runs and tests green with no key at all. A key dropped into `.env.local` lights it up; `GET /api/health` says which mode you are in.
+That is the whole setup. With no key at all the app starts in demo mode: the badge says demo, drafts are assembled from your own sentences, and the grounding check still runs for real. Put one line in `.env.local` to go live:
 
 ```
-GET  /api/health                 mode, models, guard status
+SARVAM_API_KEY=sk_...
+```
+
+Restart, and `GET /api/health` reports `mode: "live"`, the model names it will use, and its storage state. A key is the only thing standing between demo and live for the model routes; telephony is separate and optional (see below).
+
+### First two minutes, in order
+
+1. **Home** — the badge says demo or live, and the telephony line names the variables that are missing. Nothing pretends.
+2. **Interviews** — schedule a call a few minutes out. The row goes into SQLite, not `localStorage`, because the call is placed by a server process and lands on a webhook minutes later.
+3. **Post Inbox** — upload a photo of handwriting. Without a key the parse says demo; with one it creates a Document AI job and polls it.
+4. **Journal** — once an interview has a transcript, drafts appear with their source map and the cut list.
+
+### Rehearse the whole loop with no phone
+
+```bash
+npm run build && PORT=3100 npm start     # in one shell
+npm run demo:rehearsal -- http://localhost:3100
+```
+
+`scripts/simulate-call.mjs` posts a simulated webhook delivery to a scheduled interview, then runs the real source set, the real drafting and the real grounding check. Every line it prints says `REHEARSAL`, it never contacts Sarvam telephony, and it ends by stating what it did not prove. The transcript it creates is the webhook's English one, which the app labels as a translation — which is exactly why the Analytics transcript is mandatory for the real thing.
+
+### Telephony (optional)
+
+Dialling needs the seven `VOICE_*` variables in `.env.example` and a public `PUBLIC_BASE_URL`, because the call is placed by the server and the outcome arrives at `/api/calls/webhook`. Without them every call route refuses in the open: `/api/calls/outbound` returns demo mode, the interview goes back to `scheduled`, and the home screen lists what is missing. Nothing rings.
+
+Protect `/api/scheduler/tick` with `SCHEDULER_TOKEN` and hit it every minute (Vercel cron on a paid plan, cron-job.org, or a Railway/Fly scheduled task). It claims due rows atomically; two ticks in a row still produce one call.
+
+### Storage on a host without a disk
+
+The DB path is `POSTMATE_DB_PATH`, default `.data/postmate.db`. If that path cannot be created — Vercel's serverless root is read-only and reports it as `ENOENT` — the app falls back to `/tmp` on that host, keeps working, and says so: `/api/health` returns `storage: "ephemeral"` and the home screen states that entries reset when the server restarts. Any host with a real disk (Railway, Render, Fly with a volume, or your laptop) reports `storage: "disk"` and keeps everything.
+
+### Checks
+
+```bash
+npm run typecheck && npm test && npm run build     # 81 tests, tsc, production build
+npm run smoke -- http://localhost:3000             # or any deployed URL
+```
+
+`scripts/smoke.mjs` walks the running app end to end: both pages, health, the interviews list, a clean 404 for unknown ids, the call-status route, and the refusal paths (outbound without consent, verify without sources). It places no call and spends no credit, and exits non-zero so it can gate a deploy. Last run: 10/10 locally, 9/9 against the deployed demo.
+
+## Endpoints
+
+```
+GET  /api/health                 mode, models, storage, deployment guard
 GET  /api/interviews             list + profile + telephony status
 POST /api/interviews             schedule the next call (timezone-aware)
 GET  /api/interviews/:id         transcript, sources, drafts
@@ -94,13 +141,14 @@ POST /api/notes                  upload a page -> parse job (wait=1 polls inline
 GET  /api/notes/:id              poll the parse job
 POST /api/calls/outbound         place one call, exactly once
 POST /api/calls/webhook          call outcome (signature-checked when configured)
+POST /api/calls/simulate         rehearsal delivery, labelled simulated
+GET  /api/calls/status           telephony provisioning state
 POST|GET /api/scheduler/tick     claim due calls; protect with SCHEDULER_TOKEN
 POST /api/drafts/generate        stories -> drafts -> verification
 POST /api/drafts/verify          check any draft against the sources
+GET  /api/drafts                 recent drafts across interviews
 POST /api/generate|translate|tts|dictate|rank|transcribe|ocr   model routes
 ```
-
-Cron: hit `/api/scheduler/tick` every minute (Vercel cron on a paid plan, cron-job.org, or a Railway/Fly scheduled task) with `x-postmate-scheduler-token`.
 
 ## Limits we hit, and how we handled them
 
