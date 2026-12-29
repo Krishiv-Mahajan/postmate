@@ -611,7 +611,7 @@ export function PostMateApp() {
                   <Row label="grounded" value={groundedRatio(inboxSummary)} />
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <label className="block">
                     <span className="label">number to call</span>
                     <input
@@ -639,11 +639,7 @@ export function PostMateApp() {
                         Day/month/year, then a 24-hour time, for example 29/12/2026 21:00. Leave it empty to call now.
                       </span>
                     </label>
-                  ) : (
-                    <p className="text-[13px] leading-relaxed text-muted">
-                      Calling for later is off on this deployment. Leave it empty and it rings now.
-                    </p>
-                  )}
+                  ) : null}
 
                   <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-muted">
                     <input
@@ -676,6 +672,12 @@ export function PostMateApp() {
                     <p className="text-[13px] leading-relaxed text-muted">
                       Telephony is not configured on this server, so a typed number cannot be dialled. The browser call
                       below still works.
+                    </p>
+                  )}
+
+                  {!schedulerArmed && (
+                    <p className="text-[12.5px] leading-relaxed text-muted">
+                      Calling for later is off on this deployment, so this rings now.
                     </p>
                   )}
 
