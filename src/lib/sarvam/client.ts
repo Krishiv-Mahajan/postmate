@@ -300,6 +300,46 @@ export async function transcribeAudio(
   };
 }
 
+/**
+ * One chat turn with the configured 105B model. Used by the browser interview,
+ * where the agent has to answer what was just said rather than fill a template.
+ */
+export async function chatText(params: {
+  system: string;
+  messages: Array<{ role: "user" | "assistant"; content: string }>;
+  temperature?: number;
+  maxTokens?: number;
+}): Promise<{ mode: "live" | "demo"; text: string }> {
+  const cfg = getSarvamConfig();
+  if (!cfg.apiKey) {
+    return { mode: "demo", text: "" };
+  }
+  assertLiveBudget();
+  const res = await sarvamFetch(`${cfg.baseUrl}/v2/chat/completions`, {
+    method: "POST",
+    headers: {
+      "api-subscription-key": cfg.apiKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: cfg.llmModel,
+      messages: [{ role: "system", content: params.system }, ...params.messages],
+      temperature: params.temperature ?? 0.4,
+      max_tokens: params.maxTokens ?? 220,
+      reasoning_effort: "none",
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Chat completion failed (${res.status}): ${text.slice(0, 200)}`);
+  }
+  const json = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const text = json.choices?.[0]?.message?.content?.trim() ?? "";
+  return { mode: "live", text };
+}
+
 export async function generateDrafts(params: {
   transcript: string;
   tone: TonePreset;

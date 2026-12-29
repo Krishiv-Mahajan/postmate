@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { openingQuestion } from "@/lib/voice/interviewer";
 
-type Tab = "home" | "interviews" | "inbox" | "journal";
+type Tab = "home" | "interviews" | "inbox" | "journal" | "call";
 
 interface Interview {
   id: string;
@@ -101,6 +102,9 @@ export function PostMateApp() {
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [ranked, setRanked] = useState<Record<string, { confidence: number; summary: string }>>({});
+  const [callTurns, setCallTurns] = useState<Array<{ role: "agent" | "user"; text: string }>>([]);
+  const [callState, setCallState] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
+  const [micError, setMicError] = useState<string | null>(null);
   const [checkText, setCheckText] = useState("");
   const [checkResult, setCheckResult] = useState<{
     ok: boolean;
@@ -108,6 +112,9 @@ export function PostMateApp() {
     numbers: string[];
   } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const setTab = useCallback((next: Tab) => {
     setTabState(next);
@@ -116,7 +123,7 @@ export function PostMateApp() {
 
   useEffect(() => {
     const fromHash = (window.location.hash.replace("#", "") || "home") as Tab;
-    if (["home", "interviews", "inbox", "journal"].includes(fromHash)) setTabState(fromHash);
+    if (["home", "interviews", "inbox", "journal", "call"].includes(fromHash)) setTabState(fromHash as Tab);
   }, []);
 
   const load = useCallback(async () => {
@@ -255,6 +262,134 @@ export function PostMateApp() {
       setTab("inbox");
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Could not write drafts.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const speak = async (text: string) => {
+    try {
+      setCallState("speaking");
+      const res = await postJson<{ audioBase64: string | null; mimeType: string; mode: string }>("/api/tts", {
+        text,
+        languageCode: "hi-IN",
+      });
+      if (!res.audioBase64) {
+        setCallState("idle");
+        return;
+      }
+      const audio = new Audio(`data:${res.mimeType || "audio/wav"};base64,${res.audioBase64}`);
+      audioRef.current = audio;
+      audio.onended = () => setCallState("idle");
+      await audio.play().catch(() => setCallState("idle"));
+    } catch {
+      setCallState("idle");
+    }
+  };
+
+  const startBrowserCall = async () => {
+    setMicError(null);
+    setTab("call");
+    if (callTurns.length === 0) {
+      const opening = openingQuestion(selected?.notes_digest ?? null);
+      setCallTurns([{ role: "agent", text: opening }]);
+      await speak(opening);
+    }
+  };
+
+  const sendTurn = async (turns: Array<{ role: "agent" | "user"; text: string }>) => {
+    setCallState("thinking");
+    try {
+      const res = await postJson<{ reply?: string; error?: string }>("/api/voice/turn", {
+        turns,
+        notesDigest: selected?.notes_digest ?? null,
+      });
+      if (res.error) {
+        setMicError(res.error);
+        setCallState("idle");
+        return;
+      }
+      if (res.reply) {
+        setCallTurns([...turns, { role: "agent", text: res.reply }]);
+        await speak(res.reply);
+      } else {
+        setCallState("idle");
+      }
+    } catch (err) {
+      setMicError(err instanceof Error ? err.message : "The agent could not answer.");
+      setCallState("idle");
+    }
+  };
+
+  const toggleMic = async () => {
+    setMicError(null);
+    if (callState === "listening") {
+      recorderRef.current?.stop();
+      return;
+    }
+    if (callState !== "idle") return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunksRef.current.push(event.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (blob.size < 1200) {
+          setMicError("That was too short to transcribe. Hold the button, speak, then press it again.");
+          setCallState("idle");
+          return;
+        }
+        setCallState("thinking");
+        try {
+          const form = new FormData();
+          form.append("file", blob, "turn.webm");
+          form.append("languageCode", "hi-IN");
+          const res = await fetch("/api/transcribe", { method: "POST", body: form });
+          const json = (await res.json()) as { transcript?: string; error?: string };
+          if (json.error || !json.transcript) {
+            setMicError(json.error ?? "Nothing was transcribed. Try again, a little closer to the mic.");
+            setCallState("idle");
+            return;
+          }
+          const next = [...callTurns, { role: "user" as const, text: json.transcript }];
+          setCallTurns(next);
+          await sendTurn(next);
+        } catch (err) {
+          setMicError(err instanceof Error ? err.message : "Transcription failed.");
+          setCallState("idle");
+        }
+      };
+      recorder.start();
+      recorderRef.current = recorder;
+      setCallState("listening");
+    } catch {
+      setMicError("The microphone is unavailable or permission was refused. This browser call needs a mic; nothing is scripted in its place.");
+      setCallState("idle");
+    }
+  };
+
+  const finishBrowserCall = async () => {
+    setBusy("session");
+    try {
+      const res = await postJson<{ interviewId: string; sources: number; error?: string }>("/api/voice/session", {
+        turns: callTurns,
+        language: "hi-IN",
+      });
+      if (res.error) {
+        setMicError(res.error);
+        return;
+      }
+      await load();
+      setSelectedId(res.interviewId);
+      setCallTurns([]);
+      setTab("interviews");
+      setNotice(`Saved this call as an interview with ${res.sources} sources. Write drafts from it below.`);
+    } catch (err) {
+      setMicError(err instanceof Error ? err.message : "Could not save the call.");
     } finally {
       setBusy(null);
     }
@@ -425,31 +560,26 @@ export function PostMateApp() {
                 </div>
 
                 <div className="space-y-3">
+                  <button
+                    onClick={voice?.configured ? callNow : startBrowserCall}
+                    disabled={busy === "call"}
+                    className="w-full rounded-[3px] bg-marigold px-4 py-3.5 text-[15px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
+                  >
+                    {busy === "call" ? "Dialling" : voice?.configured ? "Call me now" : "Start a call in this browser"}
+                  </button>
                   {!voice?.configured && (
-                    <>
-                      <button
-                        onClick={openExample}
-                        disabled={busy === "example"}
-                        className="w-full rounded-[3px] bg-marigold px-4 py-3.5 text-[15px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
-                      >
-                        {busy === "example" ? "Opening" : "Open a worked example"}
-                      </button>
-                      <p className="text-[13px] leading-relaxed text-muted">
-                        A sample call and page, already grounded and drafted. No phone, no key, nothing invented.
-                      </p>
-                    </>
+                    <p className="text-[13px] leading-relaxed text-muted">
+                      Speak into your microphone. Sarvam transcribes you, the agent answers out loud, and the transcript
+                      becomes the source for your drafts. No phone number involved.
+                    </p>
                   )}
                   <div className="grid grid-cols-2 gap-3">
                     <button
-                      onClick={callNow}
-                      disabled={busy === "call"}
-                      className={
-                        voice?.configured
-                          ? "rounded-[3px] bg-marigold px-4 py-3.5 text-[15px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
-                          : "rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
-                      }
+                      onClick={openExample}
+                      disabled={busy === "example"}
+                      className="rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
                     >
-                      {busy === "call" ? "Dialling" : "Call me now"}
+                      {busy === "example" ? "Opening" : "Worked example"}
                     </button>
                     <button
                       onClick={scheduleTonight}
@@ -466,15 +596,7 @@ export function PostMateApp() {
                   >
                     {busy === "page" ? "Reading" : "Add a page"}
                   </button>
-                  {voice?.configured && (
-                    <button
-                      onClick={openExample}
-                      disabled={busy === "example"}
-                      className="w-full rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
-                    >
-                      {busy === "example" ? "Opening" : "Open a worked example"}
-                    </button>
-                  )}
+
                   <input
                     ref={fileRef}
                     type="file"
@@ -666,6 +788,89 @@ export function PostMateApp() {
                     </div>
                   </div>
                 )}
+              </section>
+            )}
+
+            {tab === "call" && (
+              <section className="space-y-8">
+                <div>
+                  <button onClick={() => setTab("home")} className="label text-muted hover:text-navy-soft">
+                    &larr; home
+                  </button>
+                  <p className="label mt-6">browser call</p>
+                  <h1 className="mt-3 font-serif text-[30px] leading-tight">Say it out loud.</h1>
+                  <p className="mt-3 max-w-[38ch] text-[14px] leading-relaxed text-muted">
+                    Your microphone, Sarvam&apos;s ears, and the agent answering in its own voice. Nothing here is a
+                    recording of a phone call, and nothing is scripted.
+                  </p>
+                </div>
+
+                <div className="space-y-5 border-t border-cream-border pt-5">
+                  {callTurns.length === 0 ? (
+                    <p className="text-[15px] text-muted">Press the button and the agent will say hello.</p>
+                  ) : (
+                    <ol className="space-y-5">
+                      {callTurns.map((turn, index) => (
+                        <li key={index} className="grid grid-cols-[42px_1fr] gap-3">
+                          <span className={`label pt-1 ${turn.role === "user" ? "text-marigold" : ""}`}>
+                            {turn.role === "user" ? "you" : "agt"}
+                          </span>
+                          <span className={`text-[15px] leading-relaxed ${turn.role === "user" ? "text-navy" : "text-muted"}`}>
+                            {turn.text}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+
+                <div className="space-y-3 border-t border-cream-border pt-5">
+                  <button
+                    onClick={toggleMic}
+                    disabled={callState === "thinking" || callState === "speaking"}
+                    className={`w-full rounded-[3px] px-4 py-3.5 text-[15px] font-medium transition-opacity disabled:opacity-50 ${
+                      callState === "listening"
+                        ? "border border-rust text-rust"
+                        : "bg-marigold text-[#0b0c0e] hover:opacity-90"
+                    }`}
+                  >
+                    {callState === "listening"
+                      ? "Stop and send"
+                      : callState === "thinking"
+                        ? "Thinking"
+                        : callState === "speaking"
+                          ? "Speaking"
+                          : callTurns.length === 0
+                            ? "Start the call"
+                            : "Hold to talk"}
+                  </button>
+                  <p className="label text-muted">
+                    {callState === "listening"
+                      ? "listening"
+                      : callState === "thinking"
+                        ? "transcribing and thinking"
+                        : callState === "speaking"
+                          ? "speaking"
+                          : "idle"}
+                  </p>
+
+                  {callTurns.some((turn) => turn.role === "user") && (
+                    <button
+                      onClick={finishBrowserCall}
+                      disabled={busy === "session"}
+                      className="w-full rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
+                    >
+                      {busy === "session" ? "Saving" : "End and write drafts from this"}
+                    </button>
+                  )}
+
+                  {micError && (
+                    <p className="border-t border-cream-border pt-4 text-[13px] leading-relaxed text-muted">
+                      <span className="mr-2 inline-block h-2 w-2 translate-y-[-1px] bg-rust" />
+                      {micError}
+                    </p>
+                  )}
+                </div>
               </section>
             )}
 
