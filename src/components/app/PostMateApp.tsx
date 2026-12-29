@@ -167,7 +167,25 @@ export function PostMateApp() {
 
   const labelForSource = (id: string) => sources.find((s) => s.id === id)?.label ?? id;
 
+  const scheduledForIso = (raw: string): { ok: boolean; iso?: string } => {
+    const value = raw.trim();
+    if (!value) return { ok: true };
+    const match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})$/);
+    if (!match) return { ok: false };
+    const [, d, m, y, hh, mm] = match;
+    const when = new Date(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), 0, 0);
+    if (Number.isNaN(when.getTime()) || when.getMonth() !== Number(m) - 1 || when.getDate() !== Number(d)) {
+      return { ok: false };
+    }
+    return { ok: true, iso: when.toISOString() };
+  };
+
   const placeCall = async () => {
+    const when = scheduledForIso(callAt);
+    if (!when.ok) {
+      setNotice("Use day/month/year and a 24-hour time, for example 29/12/2026 21:00.");
+      return;
+    }
     setBusy("call");
     setNotice(null);
     try {
@@ -182,7 +200,7 @@ export function PostMateApp() {
       }>("/api/calls/outbound", {
         optInConfirmed: true,
         phone: callPhone.trim() || undefined,
-        scheduledFor: callAt ? new Date(callAt).toISOString() : undefined,
+        scheduledFor: when.iso,
         dndAcknowledged: dndAck,
       });
       if (res.error) {
@@ -606,22 +624,26 @@ export function PostMateApp() {
                     />
                   </label>
 
-                  <label className="block">
-                    <span className="label">call at (optional)</span>
-                    <input
-                      type="datetime-local"
-                      value={callAt}
-                      onChange={(e) => setCallAt(e.target.value)}
-                      disabled={!schedulerArmed}
-                      className="mt-2 w-full rounded-[3px] border border-cream-border bg-transparent px-3 py-3 text-[15px] text-navy outline-none focus:border-marigold disabled:opacity-40"
-                    />
-                    {!schedulerArmed && (
+                  {schedulerArmed ? (
+                    <label className="block">
+                      <span className="label">call at (optional)</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={callAt}
+                        onChange={(e) => setCallAt(e.target.value)}
+                        placeholder="29/12/2026 21:00"
+                        className="mt-2 w-full rounded-[3px] border border-cream-border bg-transparent px-3 py-3 text-[15px] text-navy outline-none focus:border-marigold"
+                      />
                       <span className="mt-2 block text-[13px] leading-relaxed text-muted">
-                        Scheduling is off on this deployment: nothing would fire the call, so the time field is disabled
-                        rather than queueing something that never rings. Call now, or switch the tick on.
+                        Day/month/year, then a 24-hour time, for example 29/12/2026 21:00. Leave it empty to call now.
                       </span>
-                    )}
-                  </label>
+                    </label>
+                  ) : (
+                    <p className="text-[13px] leading-relaxed text-muted">
+                      Calling for later is off on this deployment. Leave it empty and it rings now.
+                    </p>
+                  )}
 
                   <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-muted">
                     <input
