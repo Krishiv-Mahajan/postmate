@@ -704,14 +704,14 @@ export function PostMateStudio() {
       <div className="mx-auto flex max-w-3xl items-baseline justify-between gap-3 px-4 py-4 sm:px-6">
         <div className="flex items-baseline gap-3">
           <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-navy-soft">PostMate</span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-marigold">
+          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-navy-soft">
             {samvaadLiveReady ? "live" : "simulated demo"}
           </span>
         </div>
         <button
           type="button"
           onClick={() => setJournalOpen(true)}
-          className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-marigold"
+          className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-navy"
         >
           journal {journalEntries.length}
         </button>
@@ -735,7 +735,7 @@ export function PostMateStudio() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`border-b py-3 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors ${
                   activeTab === tab.id
-                    ? "border-marigold text-marigold"
+                    ? "border-navy text-navy-soft"
                     : "border-transparent text-muted hover:text-navy-soft"
                 }`}
               >
@@ -796,7 +796,7 @@ export function PostMateStudio() {
           {/* Hero: Next Scheduled Call */}
             <section className="studio-card rounded-3xl p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-marigold-deep">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-navy-soft">
                 Next Evening Interview
                 </span>
               <span
@@ -828,12 +828,12 @@ export function PostMateStudio() {
                     type="button"
                     onClick={handleRequestOutboundCall}
                     disabled={isDialing}
-                    className="inline-flex items-center gap-2 rounded-[3px] bg-marigold px-5 py-3 text-[14px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-[3px] bg-navy px-5 py-3 text-[14px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
                   {isDialing ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                      <Phone className="h-4 w-4 text-marigold" />
+                      <Phone className="h-4 w-4 text-navy-soft" />
                   )}
                     Call Me Now (Samvaad)
                   </button>
@@ -842,7 +842,7 @@ export function PostMateStudio() {
                     type="button"
                     onClick={runSimulatedInterviewFixture}
                     disabled={isSimulatingComplete}
-                    className="inline-flex items-center gap-2 rounded-[3px] bg-marigold px-5 py-3 text-[14px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-[3px] bg-navy px-5 py-3 text-[14px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
                   {isSimulatingComplete ? (
                       <>
@@ -880,16 +880,16 @@ export function PostMateStudio() {
               {showScheduleSetup && (
                   <form onSubmit={handleSaveSchedule} className="mt-4 space-y-4">
                   {!samvaadLiveReady && (
-                      <div className="rounded-2xl border border-marigold/40 bg-marigold-tint/60 p-3.5 text-xs text-navy">
+                      <div className="rounded-2xl border border-navy/40 bg-cream-deep/60 p-3.5 text-xs text-navy">
                       <div className="flex items-start gap-2">
-                        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-marigold-deep" />
+                        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-navy-soft" />
                         <div>
                           <p className="font-semibold">Setup Required for Live Phone Calling</p>
                           <p className="mt-1 text-navy-soft">
                             {health.samvaad?.reason}
                             </p>
                           {health.samvaad?.missingFields && health.samvaad.missingFields.length > 0 && (
-                              <p className="mt-1.5 font-mono text-[10px] text-marigold-deep">
+                              <p className="mt-1.5 font-mono text-[10px] text-navy-soft">
                               Missing: {health.samvaad.missingFields.join(", ")}
                               </p>
                           )}
@@ -1006,7 +1006,7 @@ export function PostMateStudio() {
                               call.status === "connected"
                                 ? "bg-sage-tint text-sage"
                                 : call.status === "simulated"
-                                  ? "bg-marigold-tint text-marigold-deep"
+                                  ? "bg-cream-deep text-navy-soft"
                                   : "bg-cream-deep text-navy-soft"
                             }`}
                           >
@@ -1056,7 +1056,7 @@ export function PostMateStudio() {
                 type="button"
                 onClick={runSimulatedInterviewFixture}
                 disabled={isSimulatingComplete}
-                className="rounded-full border border-cream-border bg-cream px-3 py-1.5 text-xs font-semibold text-navy hover:border-marigold"
+                className="rounded-full border border-cream-border bg-cream px-3 py-1.5 text-xs font-semibold text-navy hover:border-navy"
               >
               Load Synthetic Call
               </button>
@@ -1106,7 +1106,7 @@ export function PostMateStudio() {
                   onClick={() => setShowBrowserFallback((v) => !v)}
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-navy-soft hover:text-navy"
                 >
-                <Mic className="h-3.5 w-3.5 text-marigold-deep" />
+                <Mic className="h-3.5 w-3.5 text-navy-soft" />
                 {showBrowserFallback ? "Hide Browser Mic Fallback" : "Optional: Browser Mic Fallback (Saaras)"}
                 </button>
 
@@ -1114,7 +1114,7 @@ export function PostMateStudio() {
                   type="button"
                   onClick={handleCompleteCurrentTranscript}
                   disabled={isSimulatingComplete}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-marigold px-4 py-2 text-xs font-semibold text-navy hover:bg-marigold/90 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-navy px-4 py-2 text-xs font-semibold text-navy hover:bg-navy-soft disabled:opacity-50"
                 >
                 {isSimulatingComplete ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1151,7 +1151,7 @@ export function PostMateStudio() {
                         </>
                     ) : (
                         <>
-                        <Mic className="h-3.5 w-3.5 text-marigold-deep" />
+                        <Mic className="h-3.5 w-3.5 text-navy-soft" />
                         Speak Reply
                         </>
                     )}
@@ -1168,7 +1168,7 @@ export function PostMateStudio() {
           <div className="space-y-5">
           {drafts.length === 0 ? (
               <section className="studio-card rounded-3xl p-8 text-center">
-              <Sparkles className="mx-auto h-7 w-7 text-marigold-deep" />
+              <Sparkles className="mx-auto h-7 w-7 text-navy-soft" />
               <h2 className="mt-3 font-serif text-xl font-semibold text-navy">
                 Your Post Inbox is empty
                 </h2>
@@ -1198,11 +1198,11 @@ export function PostMateStudio() {
                         onClick={() => setSelectedDraftId(d.id)}
                         className={`shrink-0 rounded-2xl border px-4 py-2.5 text-left transition ${
                           selected
-                            ? "border-marigold bg-paper shadow-xs"
+                            ? "border-navy bg-paper shadow-xs"
                             : "border-cream-border bg-cream/60 hover:border-navy/40"
                         }`}
                       >
-                      <span className="block font-mono text-[10px] font-semibold uppercase text-marigold-deep">
+                      <span className="block font-mono text-[10px] font-semibold uppercase text-navy-soft">
                         {d.platform}
                         </span>
                       <span className="text-xs font-semibold text-navy">{d.title}</span>
@@ -1268,7 +1268,7 @@ export function PostMateStudio() {
                       >
                       {copiedId === activeDraft.id ? (
                           <>
-                          <Check className="h-3.5 w-3.5 text-marigold" />
+                          <Check className="h-3.5 w-3.5 text-navy-soft" />
                           Copied
                           </>
                       ) : (
@@ -1292,7 +1292,7 @@ export function PostMateStudio() {
                     <button
                         type="button"
                         onClick={() => saveCurrentToJournal("ready")}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-marigold px-4 py-2 text-xs font-semibold text-navy hover:bg-marigold/90"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-navy px-4 py-2 text-xs font-semibold text-navy hover:bg-navy-soft"
                       >
                       <Save className="h-3.5 w-3.5" />
                       Save
@@ -1327,7 +1327,7 @@ export function PostMateStudio() {
                             {isRanking ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                                <Award className="h-3.5 w-3.5 text-marigold-deep" />
+                                <Award className="h-3.5 w-3.5 text-navy-soft" />
                             )}
                               Rank (Prism)
                             </button>
@@ -1347,7 +1347,7 @@ export function PostMateStudio() {
                             ) : isDictating ? (
                                 <Square className="h-3 w-3 fill-current" />
                             ) : (
-                                <Mic className="h-3.5 w-3.5 text-marigold-deep" />
+                                <Mic className="h-3.5 w-3.5 text-navy-soft" />
                             )}
                               {isDictating ? "Stop Dictate" : "Dictate Voice Edit"}
                             </button>
@@ -1380,7 +1380,7 @@ export function PostMateStudio() {
                               disabled={isOcrLoading}
                               className="inline-flex items-center gap-1.5 rounded-full border border-cream-border bg-paper px-3 py-1.5 text-xs font-medium text-navy-soft"
                             >
-                            <FileText className="h-3.5 w-3.5 text-marigold-deep" />
+                            <FileText className="h-3.5 w-3.5 text-navy-soft" />
                             {isOcrLoading ? "Parsing Note…" : "Attach Handwritten Note"}
                             </button>
                         </div>
@@ -1437,7 +1437,7 @@ export function PostMateStudio() {
                               {isTranslating ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : (
-                                  <Languages className="h-3.5 w-3.5 text-marigold" />
+                                  <Languages className="h-3.5 w-3.5 text-navy-soft" />
                               )}
                                 Translate (Mayura)
                               </button>
@@ -1450,7 +1450,7 @@ export function PostMateStudio() {
                               {isSynthesizing ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : (
-                                  <Volume2 className="h-3.5 w-3.5 text-marigold-deep" />
+                                  <Volume2 className="h-3.5 w-3.5 text-navy-soft" />
                               )}
                                 Listen (Bulbul)
                               </button>
