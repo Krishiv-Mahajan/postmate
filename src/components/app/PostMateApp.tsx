@@ -101,6 +101,12 @@ export function PostMateApp() {
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [ranked, setRanked] = useState<Record<string, { confidence: number; summary: string }>>({});
+  const [checkText, setCheckText] = useState("");
+  const [checkResult, setCheckResult] = useState<{
+    ok: boolean;
+    inserted: Array<{ token: string; extra: number }>;
+    numbers: string[];
+  } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const setTab = useCallback((next: Tab) => {
@@ -249,6 +255,31 @@ export function PostMateApp() {
       setTab("inbox");
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Could not write drafts.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const checkSentence = async () => {
+    if (!selectedId || !checkText.trim()) return;
+    setBusy("check");
+    setCheckResult(null);
+    try {
+      const res = await postJson<{
+        results?: Array<{ ok: boolean; inserted: Array<{ token: string; extra: number }>; numbers: string[] }>;
+        error?: string;
+      }>("/api/drafts/verify", {
+        interviewId: selectedId,
+        drafts: [{ platform: "linkedin", body: checkText.trim() }],
+      });
+      if (res.error) {
+        setNotice(res.error);
+        return;
+      }
+      const first = res.results?.[0];
+      if (first) setCheckResult({ ok: first.ok, inserted: first.inserted ?? [], numbers: first.numbers ?? [] });
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not check that sentence.");
     } finally {
       setBusy(null);
     }
@@ -562,6 +593,77 @@ export function PostMateApp() {
                     >
                       {busy === "drafts" ? "Writing" : "Write drafts from these words"}
                     </button>
+
+                    <div className="mt-8 border-t border-cream-border pt-5">
+                      <p className="label">check any sentence</p>
+                      <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                        The same check the drafts went through. One word the sources never said and it fails.
+                      </p>
+                      <textarea
+                        value={checkText}
+                        onChange={(e) => {
+                          setCheckText(e.target.value);
+                          setCheckResult(null);
+                        }}
+                        rows={3}
+                        placeholder="Type a sentence, or paste one someone else wrote for you."
+                        className="mt-3 w-full resize-none rounded-[3px] border border-cream-border bg-transparent p-3 text-[14px] leading-relaxed text-navy outline-none placeholder:text-muted focus:border-marigold"
+                      />
+                      <div className="mt-3 flex items-center justify-between gap-4">
+                        <button
+                          onClick={() => {
+                            setCheckText(
+                              "Aaj maine deploy pipeline 40% faster kar diya aur teen naye customers onboard kiye."
+                            );
+                            setCheckResult(null);
+                          }}
+                          className="label text-muted underline decoration-cream-border underline-offset-4 hover:text-navy-soft"
+                        >
+                          try an invented sentence
+                        </button>
+                        <button
+                          onClick={checkSentence}
+                          disabled={busy === "check" || checkText.trim().length === 0}
+                          className="rounded-[3px] border border-cream-border px-4 py-2.5 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-40"
+                        >
+                          {busy === "check" ? "Checking" : "Check it"}
+                        </button>
+                      </div>
+
+                      {checkResult && (
+                        <div className="mt-4 border-t border-cream-border pt-4">
+                          <p className="flex items-baseline gap-2">
+                            <span className={`h-2 w-2 translate-y-[-1px] ${checkResult.ok ? "bg-marigold" : "bg-rust"}`} />
+                            <span className="label">{checkResult.ok ? "grounded" : "not grounded"}</span>
+                          </p>
+                          {checkResult.ok ? (
+                            <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                              Every word here appears in the transcript or the page above.
+                            </p>
+                          ) : (
+                            <>
+                              {checkResult.inserted.length > 0 && (
+                                <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                                  Not in your sources:{" "}
+                                  <span className="text-navy">{checkResult.inserted.map((i) => i.token).join(", ")}</span>
+                                </p>
+                              )}
+                              {checkResult.numbers.length > 0 && (
+                                <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                                  Numbers you never said:{" "}
+                                  <span className="text-navy">{checkResult.numbers.join(", ")}</span>
+                                </p>
+                              )}
+                              {checkResult.inserted.length === 0 && checkResult.numbers.length === 0 && (
+                                <p className="mt-2 text-[13px] text-muted">
+                                  The words are all there, but not in the shape of a sentence the sources support.
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </section>

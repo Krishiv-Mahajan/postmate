@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { EXAMPLE_SLOT, POST as examplePost } from "../src/app/api/demo/example/route";
+import { POST as verifyPost } from "../src/app/api/drafts/verify/route";
 import { getDb } from "../src/lib/db";
 import { listDrafts } from "../src/lib/db/repo";
 
@@ -56,5 +57,41 @@ describe("POST /api/demo/example", () => {
     const json = (await second.json()) as { interviewId: string; created: boolean };
     expect(json.interviewId).toBe(first.interviewId);
     expect(json.created).toBe(false);
+  });
+
+  it("fails a sentence that invents a number, against the example's own sources", async () => {
+    const example = (await (await examplePost()).json()) as { interviewId: string };
+
+    const honest = await verifyPost(
+      new Request("http://localhost/api/drafts/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          interviewId: example.interviewId,
+          drafts: [{ platform: "linkedin", body: "Aaj maine PostMate pe kaam kiya." }],
+        }),
+      })
+    );
+    const honestJson = (await honest.json()) as { allGrounded: boolean };
+    expect(honestJson.allGrounded).toBe(true);
+
+    const invented = await verifyPost(
+      new Request("http://localhost/api/drafts/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          interviewId: example.interviewId,
+          drafts: [{ platform: "linkedin", body: "Aaj maine deploy pipeline 40% faster kar diya." }],
+        }),
+      })
+    );
+    const inventedJson = (await invented.json()) as {
+      allGrounded: boolean;
+      results: Array<{ ok: boolean; inserted: Array<{ token: string }>; numbers: string[] }>;
+    };
+    expect(inventedJson.allGrounded).toBe(false);
+    expect(inventedJson.results[0].ok).toBe(false);
+    expect(inventedJson.results[0].numbers).toContain("40");
+    expect(inventedJson.results[0].inserted.map((i) => i.token)).toContain("faster");
   });
 });
