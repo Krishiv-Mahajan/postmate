@@ -1016,9 +1016,9 @@ export function PostMateApp() {
                     <div className="panel flex flex-col items-center px-6 py-7">
                       <SignalOrb
                         state={callState}
-                        size={176}
-                        color="#c98a3f"
-                        highlight="#fff2dc"
+                        size={148}
+                        color="#d8a25a"
+                        highlight="#ffe9c6"
                         onClick={toggleMic}
                         ariaLabel={
                           callState === "listening" ? "Stop and send this turn" : "Start a call in this browser"
