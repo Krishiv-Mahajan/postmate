@@ -200,3 +200,23 @@ npm run demo:rehearsal -- http://localhost:3100
 ```bash
 npm run typecheck && npm test && npm run build
 ```
+
+## Scheduled calls
+
+The call entry point takes a number and an optional time. With no time it dials
+immediately through Sarvam's instant-outbound API. With a time it writes a row
+and a `call_scheduler` job, and the UI shows the call as queued, never as placed,
+until an attempt id comes back.
+
+Something has to fire the due job. the workflow in `docs/call-scheduler.yml` runs
+every five minutes and POSTs to `/api/scheduler/tick`; copy it to
+`.github/workflows/call-scheduler.yml` to switch it on. Set `SCHEDULER_TOKEN` on
+the deployment and add the same value to the repository as the secret
+`POSTMATE_SCHEDULER_TOKEN`; with the secret unset the route is open and will dial
+whatever is due.
+
+Two honest caveats. GitHub's schedule drifts: a call set for 21:00 can go out a
+few minutes late, and GitHub disables schedules on repositories with no activity
+for 60 days. And the do-not-disturb check needs a lookup provider in
+`DND_LOOKUP_URL`; without one the app records the registry as unchecked and only
+dials a number a person confirmed by hand.

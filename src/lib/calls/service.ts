@@ -17,6 +17,7 @@ import {
   type InterviewStatus,
 } from "../db/repo";
 import { getDb, nowIso } from "../db/index";
+import { checkDnd } from "./phone";
 import {
   getVoiceConfig,
   isVoiceConfigured,
@@ -90,6 +91,22 @@ export async function dialInterview(params: {
   }
 
   const profile = ensureProfile();
+  const targetPhone = interview.call_to_e164 ?? profile.phone_e164;
+
+  // DND is our responsibility, not the carrier's. A blocked number never dials;
+  // an unchecked one only dials because a person confirmed the number by hand.
+  const dnd = await checkDnd(targetPhone, params.fetchImpl);
+  if (dnd.status === "blocked") {
+    return {
+      ok: false,
+      mode: "demo",
+      status: interview.status,
+      attemptId: null,
+      httpStatus: 409,
+      error: dnd.note,
+    };
+  }
+
   if (!beginDial(interview.id)) {
     const current = getInterview(interview.id);
     return {
@@ -113,12 +130,13 @@ export async function dialInterview(params: {
   const started = Date.now();
   try {
     const result = await placeInstantOutboundCall({
-      userPhone: profile.phone_e164,
+      userPhone: targetPhone,
       agentVariables,
       metadata: { interview_id: interview.id },
       initialLanguageName: "Hindi",
       initialBotMessage:
-        params.botMessage ?? `Hi ${agentVariables.first_name}, do minute hain? Aaj kya kiya, bata do.`,
+        params.botMessage ??
+        `Hi ${agentVariables.first_name}, main PostMate ka AI assistant hoon. Do minute hain? Aaj kya kiya, bata do.`,
       fetchImpl: params.fetchImpl,
     });
 

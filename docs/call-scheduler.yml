@@ -1,0 +1,28 @@
+# Copy this file to .github/workflows/call-scheduler.yml in the repository.
+# It cannot be pushed by an automation token that lacks the `workflow` scope,
+# which is why it ships here as a document rather than in place.
+name: call scheduler
+
+# A scheduled call is a row in Postmate's own jobs table. Something has to ask
+# the app to fire the ones that are due; this is that something.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: call-scheduler
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask PostMate to place any call that is due
+        env:
+          SCHEDULER_TOKEN: ${{ secrets.POSTMATE_SCHEDULER_TOKEN }}
+        run: |
+          curl -sS --fail-with-body -X POST "https://postmate-rosy.vercel.app/api/scheduler/tick" \
+            -H "content-type: application/json" \
+            -H "x-postmate-scheduler-token: ${SCHEDULER_TOKEN}" \
+            -d '{}'

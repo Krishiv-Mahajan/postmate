@@ -101,6 +101,9 @@ export function PostMateApp() {
   const [sources, setSources] = useState<Array<{ id: string; label?: string; kind: string; characters: number }>>([]);
   const [cutList, setCutList] = useState<Array<{ sourceId: string; text: string; coverage: number }>>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [callPhone, setCallPhone] = useState("+91 ");
+  const [callAt, setCallAt] = useState("");
+  const [dndAck, setDndAck] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [ranked, setRanked] = useState<Record<string, { confidence: number; summary: string }>>({});
@@ -162,13 +165,37 @@ export function PostMateApp() {
 
   const labelForSource = (id: string) => sources.find((s) => s.id === id)?.label ?? id;
 
-  const callNow = async () => {
+  const placeCall = async () => {
     setBusy("call");
     setNotice(null);
     try {
-      const body = selected?.status === "scheduled" ? { optInConfirmed: true, interviewId: selected.id } : { optInConfirmed: true };
-      const res = await postJson<{ mode: string; note?: string; error?: string; interviewId?: string }>("/api/calls/outbound", body);
-      setNotice(res.mode === "live" ? "Dialling. The transcript lands here when the call ends." : res.note ?? res.error ?? "No call was placed.");
+      const res = await postJson<{
+        mode?: string;
+        status?: string;
+        interviewId?: string;
+        note?: string;
+        error?: string;
+        to?: string;
+        scheduledFor?: string;
+      }>("/api/calls/outbound", {
+        optInConfirmed: true,
+        phone: callPhone.trim() || undefined,
+        scheduledFor: callAt ? new Date(callAt).toISOString() : undefined,
+        dndAcknowledged: dndAck,
+      });
+      if (res.error) {
+        setNotice(res.error);
+        return;
+      }
+      if (res.mode === "scheduled") {
+        setNotice(
+          `Queued for ${new Date(res.scheduledFor ?? "").toLocaleString()}. No call has been placed yet; it goes out at that time.`
+        );
+      } else if (res.mode === "live") {
+        setNotice(`Dialling ${res.to ?? "the number"}. The transcript lands here when the call ends.`);
+      } else {
+        setNotice(res.note ?? "No call was placed.");
+      }
       await load();
       if (res.interviewId) setSelectedId(res.interviewId);
     } catch (err) {
@@ -564,20 +591,69 @@ export function PostMateApp() {
                   <Row label="grounded" value={groundedRatio(inboxSummary)} />
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-4">
+                  <label className="block">
+                    <span className="label">number to call</span>
+                    <input
+                      type="tel"
+                      inputMode="tel"
+                      value={callPhone}
+                      onChange={(e) => setCallPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="mt-2 w-full rounded-[3px] border border-cream-border bg-transparent px-3 py-3 text-[16px] text-navy outline-none focus:border-marigold"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="label">call at (optional)</span>
+                    <input
+                      type="datetime-local"
+                      value={callAt}
+                      onChange={(e) => setCallAt(e.target.value)}
+                      className="mt-2 w-full rounded-[3px] border border-cream-border bg-transparent px-3 py-3 text-[15px] text-navy outline-none focus:border-marigold"
+                    />
+                  </label>
+
+                  <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-muted">
+                    <input
+                      type="checkbox"
+                      checked={dndAck}
+                      onChange={(e) => setDndAck(e.target.checked)}
+                      className="mt-1 h-3.5 w-3.5 accent-[#c9974a]"
+                    />
+                    <span>
+                      This number is mine, or the person agreed to the call, and it is not on the do-not-disturb list.
+                      The agent says at the start that it is an AI assistant.
+                    </span>
+                  </label>
+
                   <button
-                    onClick={voice?.configured ? callNow : startBrowserCall}
-                    disabled={busy === "call"}
+                    onClick={placeCall}
+                    disabled={busy === "call" || !voice?.configured}
                     className="w-full rounded-[3px] bg-marigold px-4 py-3.5 text-[15px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
-                    {busy === "call" ? "Dialling" : voice?.configured ? "Call me now" : "Start a call in this browser"}
+                    {busy === "call"
+                      ? callAt
+                        ? "Queuing"
+                        : "Dialling"
+                      : callAt
+                        ? "Schedule this call"
+                        : "Call this number now"}
                   </button>
+
                   {!voice?.configured && (
                     <p className="text-[13px] leading-relaxed text-muted">
-                      Speak into your microphone. Sarvam transcribes you, the agent answers out loud, and the transcript
-                      becomes the source for your drafts. No phone number involved.
+                      Telephony is not configured on this server, so a typed number cannot be dialled. The browser call
+                      below still works.
                     </p>
                   )}
+
+                  <button
+                    onClick={startBrowserCall}
+                    className="w-full rounded-[3px] border border-cream-border px-4 py-3 text-[14px] text-navy-soft transition-colors hover:border-marigold"
+                  >
+                    Or test in this browser, no phone number
+                  </button>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       onClick={openExample}
