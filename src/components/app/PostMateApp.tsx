@@ -1107,7 +1107,7 @@ export function PostMateApp() {
                           onChange={(event) => setPhone(event.target.value)}
                           inputMode="tel"
                           autoComplete="tel"
-                          placeholder={profile?.phone_e164 || "+91 "}
+                          placeholder="+91 98765 43210"
                           className="field num max-w-[240px] flex-1"
                         />
                         {schedulerArmed ? (
