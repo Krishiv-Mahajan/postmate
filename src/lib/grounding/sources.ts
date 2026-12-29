@@ -79,7 +79,7 @@ export function buildSourcesForInterview(interview: InterviewRow): GroundingSour
             sources.push({
               id: `block#${block.blockId}`,
               kind: "block",
-              label: `Handwritten page${block.pageNum && block.pageNum > 1 ? `, page ${block.pageNum}` : ""}`,
+              label: `Page${block.pageNum && block.pageNum > 1 ? ` ${block.pageNum}` : ""} · ${block.text.trim().slice(0, 42)}${block.text.trim().length > 42 ? "…" : ""}`,
               text: block.text,
             });
           });
