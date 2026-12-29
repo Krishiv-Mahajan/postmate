@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { consumeLiveBudget, getDeploymentGuardStatus, sanitizeErrorMessage } from "./config";
+import { getVoiceConfig } from "../voice/client";
 import type { CallRecord, CallTurn, SamvaadProvisioningStatus } from "../types";
 
 export interface SamvaadConfig {
@@ -41,6 +42,35 @@ export function getSamvaadConfig(): SamvaadConfig {
 export function getSamvaadProvisioningStatus(): SamvaadProvisioningStatus {
   const cfg = getSamvaadConfig();
   const guard = getDeploymentGuardStatus();
+
+  // The dialing path the app actually uses reads VOICE_*, and SAMVAAD_* is the
+  // older set. Report whichever one is complete: health must never say "setup
+  // required" while a real call would in fact go through.
+  const voice = getVoiceConfig();
+  if (voice.missing.length === 0) {
+    const unsignedWebhookAllowed = process.env.POSTMATE_ALLOW_UNSIGNED_WEBHOOKS === "true";
+    const webhookConfigured = Boolean(voice.webhookSecret) || unsignedWebhookAllowed;
+    if (guard.isPublicDeployment && process.env.POSTMATE_ALLOW_LIVE_PUBLIC !== "true") {
+      return {
+        configured: true,
+        missingFields: [],
+        webhookConfigured,
+        liveDialingAllowed: false,
+        reason:
+          "Public deployment spending guard: live phone dialing is disabled by default until POSTMATE_ALLOW_LIVE_PUBLIC=true and POSTMATE_ACCESS_TOKEN are configured.",
+      };
+    }
+    return {
+      configured: true,
+      missingFields: [],
+      webhookConfigured,
+      liveDialingAllowed: true,
+      reason:
+        unsignedWebhookAllowed && !voice.webhookSecret
+          ? "Voice agent configured from VOICE_* settings. Instant outbound webhooks are unsigned by design, so deliveries are accepted and cross-checked by attempt id and Analytics."
+          : "Voice agent configured from VOICE_* settings.",
+    };
+  }
 
   const missing: string[] = [];
   if (!cfg.apiKey) missing.push("SAMVAAD_API_KEY");

@@ -22,12 +22,26 @@ export function resolveDbPath(): string {
  * Lazily opened so `next build` never creates a database file while it is only
  * reading route modules, and so tests can point POSTMATE_DB_PATH at a temp file.
  */
+/**
+ * Add a column to a database that was created before it existed. Cheap, runs on
+ * every open, and keeps a deployed instance from failing on an old schema.
+ */
+function ensureColumn(db: DatabaseSync, table: string, column: string, ddl: string): void {
+  try {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name?: string }>;
+    if (!cols.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
+  } catch {
+    // A read-only host will already have reported itself through /api/health.
+  }
+}
+
 function openAt(file: string): DatabaseSync {
   if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   if (file !== ":memory:") db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA foreign_keys = ON");
   db.exec(SCHEMA_SQL);
+  ensureColumn(db, "interviews", "call_to_e164", "call_to_e164 TEXT");
   return db;
 }
 

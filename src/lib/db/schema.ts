@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS interviews (
   transcript_source TEXT,
   notes_page_id TEXT,
   notes_digest TEXT,
+  call_to_e164 TEXT,
   dedupe_key TEXT NOT NULL UNIQUE,
   created_at TEXT NOT NULL
 );

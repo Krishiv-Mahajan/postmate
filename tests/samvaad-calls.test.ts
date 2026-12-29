@@ -201,3 +201,37 @@ describe("Samvaad call-completion webhook & simulated interview pipeline", () =>
     }
   });
 });
+
+describe("provisioning reported from the VOICE_* settings the dialer uses", () => {
+  it("reports configured when VOICE_* is complete even with no SAMVAAD_* set", () => {
+    delete process.env.SAMVAAD_API_KEY;
+    delete process.env.SAMVAAD_ORG_ID;
+    delete process.env.SAMVAAD_WORKSPACE_ID;
+    delete process.env.SAMVAAD_APP_ID;
+    delete process.env.SAMVAAD_CONNECTION_ID;
+    delete process.env.SAMVAAD_AGENT_PHONE_NUMBER;
+    process.env.VOICE_AGENTS_API_KEY = "sk_test_voice_agents_key_123456";
+    process.env.VOICE_ORG_ID = "01a2a715-06ca-764b-a3b4-57d0ca865649";
+    process.env.VOICE_WORKSPACE_ID = "01a2a715-06d0-74c7-8aae-0c2267387d00";
+    process.env.VOICE_CONNECTION_ID = "569cecf0-a7-3ab0a0e5-3963";
+    process.env.VOICE_AGENT_NUMBER = "+917965865463";
+    process.env.VOICE_APP_ID = "PostMate-In-79266a8a-3b87";
+    process.env.PUBLIC_BASE_URL = "https://postmate-rosy.vercel.app";
+    process.env.POSTMATE_ALLOW_UNSIGNED_WEBHOOKS = "true";
+
+    const status = getSamvaadProvisioningStatus();
+    expect(status.missingFields).toEqual([]);
+    expect(status.configured).toBe(true);
+    expect(status.liveDialingAllowed).toBe(true);
+    expect(status.webhookConfigured).toBe(true);
+
+    delete process.env.VOICE_AGENTS_API_KEY;
+    delete process.env.VOICE_ORG_ID;
+    delete process.env.VOICE_WORKSPACE_ID;
+    delete process.env.VOICE_CONNECTION_ID;
+    delete process.env.VOICE_AGENT_NUMBER;
+    delete process.env.VOICE_APP_ID;
+    delete process.env.PUBLIC_BASE_URL;
+    delete process.env.POSTMATE_ALLOW_UNSIGNED_WEBHOOKS;
+  });
+});

@@ -25,6 +25,15 @@ export async function GET() {
     mode: cfg.apiKey ? "live" : "demo",
     ...probeStorage(),
     durableStore: remoteEnabled() ? "postgres" : "none",
+    // A scheduled call needs something to fire it. Until a tick is installed the
+    // UI must not offer a time it cannot honour.
+    scheduler: {
+      armed: process.env.POSTMATE_SCHEDULER_ARMED === "true",
+      reason:
+        process.env.POSTMATE_SCHEDULER_ARMED === "true"
+          ? "A five-minute tick is configured, so scheduled calls fire."
+          : "No tick is configured for this deployment, so a call cannot be scheduled for later. Call now, or set POSTMATE_SCHEDULER_ARMED=true once the workflow is installed.",
+    },
     deploymentGuard: guard,
     samvaad,
     models: {

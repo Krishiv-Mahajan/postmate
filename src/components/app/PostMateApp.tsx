@@ -70,6 +70,7 @@ interface Profile {
 
 interface Health {
   mode: "live" | "demo";
+  scheduler?: { armed: boolean; reason: string };
   storage?: "disk" | "ephemeral";
   durableStore?: "postgres" | "none";
   models: Record<string, string>;
@@ -136,6 +137,8 @@ export function PostMateApp() {
   const [phone, setPhone] = useState("");
   const [scheduleOn, setScheduleOn] = useState(false);
   const [scheduleAt, setScheduleAt] = useState("");
+  const [dndAck, setDndAck] = useState(false);
+  const schedulerArmed = health?.scheduler?.armed === true;
   const [checkText, setCheckText] = useState("");
   const [checkResult, setCheckResult] = useState<{
     ok: boolean;
@@ -207,32 +210,50 @@ export function PostMateApp() {
     }
   };
 
-  // A typed number is the whole entry point: no account, no app install. The
-  // time field only exists when scheduling is armed, so the default screen asks
-  // for one thing.
+  // A typed number is the whole entry point: no account, no app install. A time
+  // only exists when the deployment has a scheduler armed, so the default screen
+  // asks for one thing.
   const placeCall = async () => {
-    const number = phone.trim() || profile?.phone_e164 || "";
-    if (number.replace(/\D/g, "").length < 8) {
+    const number = phone.trim();
+    if (number.replace(/\D/g, "").length < 10) {
       setNotice("That number looks short. Add the country code.");
+      return;
+    }
+    if (!dndAck) {
+      setNotice("Tick the box to confirm the number is yours, or that the person agreed to the call.");
       return;
     }
     setBusy("outbound");
     setNotice(null);
     try {
       const scheduledFor = scheduleOn && scheduleAt ? new Date(scheduleAt).toISOString() : undefined;
-      const res = await postJson<{ mode: string; note?: string; error?: string; interviewId?: string }>(
-        "/api/calls/outbound",
-        { optInConfirmed: true, phoneE164: number, scheduledFor }
-      );
-      setNotice(
-        res.error
-          ? res.error
-          : res.mode === "live"
-            ? scheduledFor
-              ? `Scheduled. The agent dials ${number} at the time you picked.`
-              : `Dialling ${number}. The transcript lands here when the call ends.`
-            : (res.note ?? "Telephony is not configured on this server, so no call was placed.")
-      );
+      const res = await postJson<{
+        mode?: string;
+        status?: string;
+        note?: string;
+        error?: string;
+        interviewId?: string;
+        to?: string;
+        scheduledFor?: string;
+      }>("/api/calls/outbound", {
+        optInConfirmed: true,
+        phone: number,
+        scheduledFor,
+        dndAcknowledged: dndAck,
+      });
+      if (res.error) {
+        setNotice(res.error);
+        return;
+      }
+      if (res.mode === "scheduled") {
+        setNotice(
+          `Queued for ${new Date(res.scheduledFor ?? "").toLocaleString()}. No call has been placed yet; it goes out at that time.`
+        );
+      } else if (res.mode === "live") {
+        setNotice(`Dialling ${res.to ?? number}. The transcript lands here when the call ends.`);
+      } else {
+        setNotice(res.note ?? "No call was placed.");
+      }
       await load();
       if (res.interviewId) setSelectedId(res.interviewId);
     } catch (err) {
@@ -1089,14 +1110,20 @@ export function PostMateApp() {
                           placeholder={profile?.phone_e164 || "+91 "}
                           className="field num max-w-[240px] flex-1"
                         />
-                        <button
-                          onClick={() => setScheduleOn((value) => !value)}
-                          aria-pressed={scheduleOn}
-                          className={`btn ${scheduleOn ? "btn-primary" : ""}`}
-                        >
-                          <CalendarClock size={13} />
-                          {scheduleOn ? "Scheduled" : "Schedule for later"}
-                        </button>
+                        {schedulerArmed ? (
+                          <button
+                            onClick={() => setScheduleOn((value) => !value)}
+                            aria-pressed={scheduleOn}
+                            className={`btn ${scheduleOn ? "btn-primary" : ""}`}
+                          >
+                            <CalendarClock size={13} />
+                            {scheduleOn ? "Scheduled" : "Schedule for later"}
+                          </button>
+                        ) : (
+                          <span className="text-[11.5px] text-muted">
+                            Scheduling is off on this deployment, so this rings now.
+                          </span>
+                        )}
                       </div>
 
                       {scheduleOn && (
@@ -1114,15 +1141,36 @@ export function PostMateApp() {
                         </div>
                       )}
 
-                      <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                        <button onClick={placeCall} disabled={busy === "outbound"} className="btn btn-primary">
-                          <Mic size={13} />
-                          {busy === "outbound" ? "Working" : scheduleOn ? "Schedule the call" : "Call this number"}
+                      <label className="mt-3.5 flex items-start gap-2 text-[12px] leading-relaxed text-muted">
+                        <input
+                          type="checkbox"
+                          checked={dndAck}
+                          onChange={(event) => setDndAck(event.target.checked)}
+                          className="mt-0.5 h-3.5 w-3.5 accent-[#0b0b0c]"
+                        />
+                        <span>
+                          This number is mine, or the person agreed to the call, and it is not on the do-not-disturb
+                          list. The agent says it is an AI assistant.
+                        </span>
+                      </label>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button
+                          onClick={placeCall}
+                          disabled={busy === "outbound" || !voice?.configured}
+                          className="btn btn-primary"
+                        >
+                          <Phone size={13} />
+                          {busy === "outbound"
+                            ? "Working"
+                            : scheduleOn
+                              ? "Schedule the call"
+                              : "Call this number"}
                         </button>
                         <span className="text-[11.5px] text-muted">
                           {voice?.configured
                             ? "The number is dialled once. Nothing is stored beyond the transcript."
-                            : "This server has no voice credentials, so the call is reported honestly instead of faked."}
+                            : "No telephony on this server, so the call cannot be placed. The browser session below still works."}
                         </span>
                       </div>
                     </div>

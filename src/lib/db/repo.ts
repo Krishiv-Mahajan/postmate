@@ -44,6 +44,7 @@ export interface InterviewRow {
   transcript_source: string | null;
   notes_page_id: string | null;
   notes_digest: string | null;
+  call_to_e164: string | null;
   dedupe_key: string;
   created_at: string;
 }
@@ -167,6 +168,8 @@ export function createInterview(params: {
   scheduledFor: string;
   notesPageId?: string | null;
   notesDigest?: string | null;
+  /** The number to ring. Omitted means the profile's own number. */
+  callTo?: string | null;
 }): { interview: InterviewRow; created: boolean } {
   const db = getDb();
   const dedupeKey = makeDedupeKey(params.profileId, params.scheduledFor);
@@ -191,6 +194,7 @@ export function createInterview(params: {
     transcript_source: null,
     notes_page_id: params.notesPageId ?? null,
     notes_digest: params.notesDigest ?? null,
+    call_to_e164: params.callTo ?? null,
     dedupe_key: dedupeKey,
     created_at: nowIso(),
   };
