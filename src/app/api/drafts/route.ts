@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { hydrateFromRemote } from "@/lib/db/remote";
 import { listRecentDrafts } from "@/lib/db/repo";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  await hydrateFromRemote();
   const drafts = listRecentDrafts(60);
   return NextResponse.json({
     count: drafts.length,

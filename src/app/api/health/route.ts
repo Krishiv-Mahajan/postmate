@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDeploymentGuardStatus, getSarvamConfig } from "@/lib/sarvam/config";
 import { getDb, getResolvedDbPath, getStorageMode } from "@/lib/db";
+import { remoteEnabled } from "@/lib/db/remote";
 import { getSamvaadProvisioningStatus } from "@/lib/sarvam/samvaad";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export async function GET() {
     ok: true,
     mode: cfg.apiKey ? "live" : "demo",
     ...probeStorage(),
+    durableStore: remoteEnabled() ? "postgres" : "none",
     deploymentGuard: guard,
     samvaad,
     models: {

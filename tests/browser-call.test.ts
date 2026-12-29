@@ -81,3 +81,12 @@ describe("browser call", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("durable mirror", () => {
+  it("is a no-op when no Postgres store is configured", async () => {
+    const { remoteEnabled, hydrateFromRemote, mirrorInterview } = await import("../src/lib/db/remote");
+    expect(remoteEnabled()).toBe(false);
+    await expect(hydrateFromRemote(true)).resolves.toBeUndefined();
+    expect(() => mirrorInterview("does-not-exist")).not.toThrow();
+  });
+});

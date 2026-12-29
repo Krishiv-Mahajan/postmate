@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getDb, nowIso, withImmediateTransaction } from "./index";
+import { mirrorDraft, mirrorInterview } from "./remote";
 
 export type InterviewStatus =
   | "scheduled"
@@ -197,6 +198,7 @@ export function createInterview(params: {
     `INSERT INTO interviews (id,profile_id,scheduled_for,status,notes_page_id,notes_digest,dedupe_key,created_at)
      VALUES (?,?,?,?,?,?,?,?)`
   ).run(row.id, row.profile_id, row.scheduled_for, row.status, row.notes_page_id, row.notes_digest, row.dedupe_key, row.created_at);
+  mirrorInterview(row.id);
   return { interview: row, created: true };
 }
 
@@ -339,6 +341,7 @@ export function applyCallOutcome(params: {
       params.finalVariablesJson,
       params.interviewId
     );
+  mirrorInterview(params.interviewId);
 }
 
 export function applyTranscript(params: {
@@ -350,6 +353,7 @@ export function applyTranscript(params: {
   getDb()
     .prepare("UPDATE interviews SET transcript_json = ?, transcript_language = ?, transcript_source = ? WHERE id = ?")
     .run(params.transcriptJson, params.language, params.source, params.interviewId);
+  mirrorInterview(params.interviewId);
 }
 
 export function createNotePage(params: {
@@ -501,6 +505,7 @@ export function insertDraft(params: {
       row.status,
       row.created_at
     );
+  mirrorDraft(row.id);
   return row;
 }
 

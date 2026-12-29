@@ -4,6 +4,7 @@ import { createInterview, ensureProfile, listInterviews } from "@/lib/db/repo";
 import { scheduleCallJob, voiceStatus } from "@/lib/calls/service";
 import { nextOccurrence, formatInZone } from "@/lib/time/next-call";
 import { sanitizeErrorMessage } from "@/lib/sarvam/config";
+import { hydrateFromRemote } from "@/lib/db/remote";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export async function GET() {
 }
 
 async function readInterviews() {
+  await hydrateFromRemote();
   const profile = ensureProfile();
   const interviews = listInterviews(profile.id, 30);
   return NextResponse.json({

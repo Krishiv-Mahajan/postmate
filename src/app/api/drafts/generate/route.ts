@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hydrateFromRemote } from "@/lib/db/remote";
 import { z } from "zod";
 import { clearDraftsForInterview, getInterview, insertDraft } from "@/lib/db/repo";
 import { buildSourcesForInterview } from "@/lib/grounding/sources";
@@ -14,6 +15,7 @@ const Schema = z.object({
 });
 
 export async function POST(req: Request) {
+  await hydrateFromRemote();
   try {
     const body = await req.json().catch(() => ({}));
     const parsed = Schema.safeParse(body);

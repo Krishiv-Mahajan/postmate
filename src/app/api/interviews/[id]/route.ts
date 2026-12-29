@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { hydrateFromRemote } from "@/lib/db/remote";
 import { getInterview, listDrafts, getNotePage } from "@/lib/db/repo";
 import { buildSourcesForInterview } from "@/lib/grounding/sources";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+  await hydrateFromRemote();
   const { id } = await ctx.params;
   const interview = getInterview(id);
   if (!interview) {
