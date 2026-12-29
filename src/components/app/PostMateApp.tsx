@@ -45,6 +45,7 @@ interface Profile {
 interface Health {
   mode: "live" | "demo";
   storage?: "disk" | "ephemeral";
+  durableStore?: "postgres" | "none";
   models: Record<string, string>;
 }
 
@@ -616,8 +617,9 @@ export function PostMateApp() {
                 {health?.storage === "ephemeral" && (
                   <p className="border-t border-cream-border pt-5 text-[13px] leading-relaxed text-muted">
                     <span className="mr-2 inline-block h-2 w-2 translate-y-[-1px] bg-marigold" />
-                    This host has no writable disk, so interviews and drafts live in temporary storage and reset when the
-                    server restarts. Everything else is real.
+                    {health?.durableStore === "postgres"
+                      ? "Interviews and drafts are saved to a Postgres store and survive a server restart. Only this host's working copy on temporary disk does not."
+                      : "This host has no writable disk, so interviews and drafts live in temporary storage and reset when the server restarts. Everything else is real."}
                   </p>
                 )}
 
