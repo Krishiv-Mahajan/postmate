@@ -121,6 +121,12 @@ Protect `/api/scheduler/tick` with `SCHEDULER_TOKEN` and hit it every minute (Ve
 
 A hosted deployment runs in demo mode until one variable is set: `POSTMATE_ALLOW_LIVE_PUBLIC=true`, alongside `SARVAM_API_KEY`. The hourly cap (`POSTMATE_MAX_LIVE_REQUESTS_PER_HOUR`, default 20 on a public host, 60 locally) is what bounds spend, because anyone with the link can press the buttons. Set `POSTMATE_ACCESS_TOKEN` as well and every live request must carry an `x-postmate-access-token` header; leave it unset for a judged demo where the link is the only credential. `GET /api/health` states which of those is in force, and the reason string spells it out.
 
+### Storage: SQLite on the box, Postgres for the parts a visitor would miss
+
+The working store is SQLite (`node:sqlite`), one file, no service. On a host with a real disk that is the whole story.
+
+On a host without one, interviews, their drafts and uploaded pages are also mirrored to Postgres, so they survive the serverless instance recycling that wipes `/tmp`. The mirror is additive: SQLite stays the store every read path uses, rows come back from Postgres into SQLite on demand, and with no `DATABASE_URL` configured the mirror is a no-op. `GET /api/health` reports `durableStore: "postgres"` or `"none"`, so you can see which one you have.
+
 ### Storage on a host without a disk
 
 The DB path is `POSTMATE_DB_PATH`, default `.data/postmate.db`. If that path cannot be created — Vercel's serverless root is read-only and reports it as `ENOENT` — the app falls back to `/tmp` on that host, keeps working, and says so: `/api/health` returns `storage: "ephemeral"` and the home screen states that entries reset when the server restarts. Any host with a real disk (Railway, Render, Fly with a volume, or your laptop) reports `storage: "disk"` and keeps everything.
