@@ -49,6 +49,11 @@ function ensureSchema(): Promise<void> {
           row jsonb NOT NULL,
           updated_at timestamptz NOT NULL DEFAULT now()
         );
+        CREATE TABLE IF NOT EXISTS postmate_note_pages (
+          id text PRIMARY KEY,
+          row jsonb NOT NULL,
+          updated_at timestamptz NOT NULL DEFAULT now()
+        );
         CREATE TABLE IF NOT EXISTS postmate_drafts (
           id text PRIMARY KEY,
           interview_id text NOT NULL,
@@ -65,11 +70,20 @@ function ensureSchema(): Promise<void> {
   return schemaReady;
 }
 
-async function upsert(table: "postmate_interviews" | "postmate_drafts", row: Record<string, unknown>): Promise<void> {
+async function upsert(
+  table: "postmate_interviews" | "postmate_drafts" | "postmate_note_pages",
+  row: Record<string, unknown>
+): Promise<void> {
   if (!remoteEnabled()) return;
   await ensureSchema();
   const interviewId = table === "postmate_drafts" ? row.interview_id : null;
-  if (table === "postmate_interviews") {
+  if (table === "postmate_note_pages") {
+    await getPool().query(
+      `INSERT INTO postmate_note_pages (id, row, updated_at) VALUES ($1, $2, now())
+       ON CONFLICT (id) DO UPDATE SET row = EXCLUDED.row, updated_at = now()`,
+      [row.id, row]
+    );
+  } else if (table === "postmate_interviews") {
     await getPool().query(
       `INSERT INTO postmate_interviews (id, row, updated_at) VALUES ($1, $2, now())
        ON CONFLICT (id) DO UPDATE SET row = EXCLUDED.row, updated_at = now()`,
@@ -84,7 +98,7 @@ async function upsert(table: "postmate_interviews" | "postmate_drafts", row: Rec
   }
 }
 
-function readLocal(table: "interviews" | "drafts", id: string): Record<string, unknown> | null {
+function readLocal(table: "interviews" | "drafts" | "note_pages", id: string): Record<string, unknown> | null {
   const row = getDb().prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id) as Record<string, unknown> | undefined;
   return row ?? null;
 }
@@ -97,6 +111,13 @@ export function mirrorInterview(id: string): void {
   void upsert("postmate_interviews", row).catch(() => undefined);
 }
 
+export function mirrorNotePage(id: string): void {
+  if (!remoteEnabled()) return;
+  const row = readLocal("note_pages", id);
+  if (!row) return;
+  void upsert("postmate_note_pages", row).catch(() => undefined);
+}
+
 export function mirrorDraft(id: string): void {
   if (!remoteEnabled()) return;
   const row = readLocal("drafts", id);
@@ -104,7 +125,7 @@ export function mirrorDraft(id: string): void {
   void upsert("postmate_drafts", row).catch(() => undefined);
 }
 
-function insertLocal(table: "interviews" | "drafts", row: Record<string, unknown>): void {
+function insertLocal(table: "interviews" | "drafts" | "note_pages", row: Record<string, unknown>): void {
   const columns = Object.keys(row);
   const placeholders = columns.map(() => "?").join(",");
   getDb()
@@ -129,6 +150,8 @@ export async function hydrateFromRemote(force = false): Promise<void> {
         "SELECT row FROM postmate_interviews ORDER BY updated_at DESC LIMIT 100"
       );
       for (const record of interviews.rows) insertLocal("interviews", record.row);
+      const pages = await getPool().query("SELECT row FROM postmate_note_pages ORDER BY updated_at DESC LIMIT 200");
+      for (const record of pages.rows) insertLocal("note_pages", record.row);
       const drafts = await getPool().query("SELECT row FROM postmate_drafts ORDER BY updated_at DESC LIMIT 500");
       for (const record of drafts.rows) insertLocal("drafts", record.row);
       lastHydrate = Date.now();

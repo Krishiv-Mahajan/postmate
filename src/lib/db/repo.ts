@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getDb, nowIso, withImmediateTransaction } from "./index";
-import { mirrorDraft, mirrorInterview } from "./remote";
+import { mirrorDraft, mirrorInterview, mirrorNotePage } from "./remote";
 
 export type InterviewStatus =
   | "scheduled"
@@ -397,6 +397,7 @@ export function createNotePage(params: {
       row.warnings_json,
       row.idempotency_key
     );
+  mirrorNotePage(row.id);
   return row;
 }
 
@@ -426,6 +427,7 @@ export function updateNotePage(
       next.warnings_json,
       id
     );
+  mirrorNotePage(id);
 }
 
 export function insertApiCall(params: {
