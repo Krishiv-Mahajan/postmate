@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { EXAMPLE_SLOT, POST as examplePost } from "../src/app/api/demo/example/route";
+import { POST as examplePost } from "../src/app/api/demo/example/route";
+import { EXAMPLE_SLOT } from "../src/lib/demo/example-slot";
 import { POST as verifyPost } from "../src/app/api/drafts/verify/route";
 import { getDb } from "../src/lib/db";
 import { listDrafts } from "../src/lib/db/repo";

@@ -14,6 +14,7 @@ import {
 import { buildNotesDigest } from "@/lib/grounding/digest";
 import { buildSourcesForInterview } from "@/lib/grounding/sources";
 import { generateGroundedDrafts } from "@/lib/drafts/generate";
+import { EXAMPLE_SLOT } from "@/lib/demo/example-slot";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,10 +28,9 @@ export const dynamic = "force-dynamic";
  * call, the same zero-insertion check. Nothing here dials, and the row says
  * `transcript_source: "sample"` so the app can say where it came from.
  *
- * The slot is fixed, so the example is created once per database rather than
- * once per click.
+ * The slot is fixed (see lib/demo/example-slot), so the example is created once
+ * per database rather than once per click.
  */
-export const EXAMPLE_SLOT = "2026-12-20T15:30:00.000Z";
 
 const TURNS = [
   { turnId: "1", role: "agent", text: "Namaste. Aaj ka din kaisa raha?" },
