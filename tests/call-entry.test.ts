@@ -8,6 +8,7 @@ const originalFetch = globalThis.fetch;
 beforeEach(() => {
   delete process.env.VOICE_AGENTS_API_KEY;
   delete process.env.DND_LOOKUP_URL;
+  delete process.env.POSTMATE_SCHEDULER_ARMED;
   globalThis.fetch = vi.fn();
 });
 
@@ -43,6 +44,7 @@ describe("the number a person types", () => {
 
 describe("the call entry point", () => {
   it("queues a future call and dials nothing", async () => {
+    process.env.POSTMATE_SCHEDULER_ARMED = "true";
     const at = new Date(Date.now() + 30 * 60_000).toISOString();
     const res = await outboundPost(body({ optInConfirmed: true, phone: "+919876543210", scheduledFor: at, dndAcknowledged: true }));
     const json = (await res.json()) as { mode: string; status: string; jobId: string; to: string };
@@ -51,6 +53,13 @@ describe("the call entry point", () => {
     expect(json.status).toBe("scheduled");
     expect(json.jobId).toBeTruthy();
     expect(json.to).toBe("+919876543210");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("refuses to queue a call when no tick is armed to fire it", async () => {
+    const at = new Date(Date.now() + 30 * 60_000).toISOString();
+    const res = await outboundPost(body({ optInConfirmed: true, phone: "+919876543210", scheduledFor: at, dndAcknowledged: true }));
+    expect(res.status).toBe(409);
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
