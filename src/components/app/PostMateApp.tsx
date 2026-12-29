@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { openingQuestion } from "@/lib/voice/interviewer";
+import { groundedRatio, summarizeInbox } from "@/lib/inbox";
 
 type Tab = "home" | "interviews" | "inbox" | "journal" | "call";
 
@@ -156,8 +157,7 @@ export function PostMateApp() {
 
   const selected = useMemo(() => interviews.find((i) => i.id === selectedId) ?? null, [interviews, selectedId]);
   const scheduled = useMemo(() => interviews.find((i) => i.status === "scheduled") ?? null, [interviews]);
-  const outstanding = inbox.filter((d) => d.status !== "discarded").length;
-  const grounded = inbox.filter((d) => d.verify_status === "ok").length;
+  const inboxSummary = useMemo(() => summarizeInbox(inbox), [inbox]);
 
   const labelForSource = (id: string) => sources.find((s) => s.id === id)?.label ?? id;
 
@@ -555,8 +555,12 @@ export function PostMateApp() {
                 <div className="space-y-0">
                   <Row label="call" value={scheduled ? "scheduled" : "none"} />
                   <Row label="page" value={scheduled?.notes_page_id ? "read" : "none"} />
-                  <Row label="drafts waiting" value={String(outstanding)} accent={outstanding > 0} />
-                  <Row label="grounded" value={drafts.length ? `${grounded} / ${drafts.length}` : "—"} />
+                  <Row
+                    label="drafts waiting"
+                    value={String(inboxSummary.waiting)}
+                    accent={inboxSummary.waiting > 0}
+                  />
+                  <Row label="grounded" value={groundedRatio(inboxSummary)} />
                 </div>
 
                 <div className="space-y-3">
