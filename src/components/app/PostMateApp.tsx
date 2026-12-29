@@ -2,8 +2,33 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import {
+  ArrowLeft,
+  CalendarClock,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  FileText,
+  House,
+  Inbox as InboxIcon,
+  Languages,
+  Layers,
+  Link2,
+  Mic,
+  MessagesSquare,
+  NotebookPen,
+  PenLine,
+  PhoneOff,
+  Play,
+  Search,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 import { openingQuestion } from "@/lib/voice/interviewer";
 import { groundedRatio, summarizeInbox } from "@/lib/inbox";
+import CountUp from "@/components/reactbits/CountUp";
+import SignalOrb from "@/components/reactbits/SignalOrb";
+import StatusMark from "@/components/reactbits/StatusMark";
 
 type Tab = "home" | "interviews" | "inbox" | "journal" | "call";
 
@@ -510,480 +535,756 @@ export function PostMateApp() {
   );
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col">
-      <header className="sticky top-0 z-20 flex items-baseline justify-between border-b border-cream-border bg-cream/90 px-6 py-4 backdrop-blur">
-        <div className="flex items-baseline gap-3">
-          <span className="label text-navy-soft">PostMate</span>
-          {profile && <span className="label">{profile.name}</span>}
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[252px_minmax(0,1fr)]">
+      {/* Desktop rail. The mobile app keeps the bottom tabs; on a laptop the
+          same four places are always visible instead of hidden behind a bar. */}
+      <div className="hidden border-r border-cream-border bg-paper/60 lg:block">
+      <aside className="px-3 py-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
+        <div className="flex items-center gap-2.5 px-2 py-2">
+          <span className="grid h-7 w-7 place-items-center rounded-[7px] bg-marigold text-[13px] font-semibold text-[#08090b]">
+            P
+          </span>
+          <span className="flex min-w-0 flex-col leading-none">
+            <span className="text-[13px] font-semibold tracking-[-0.01em] text-navy">PostMate</span>
+            <span className="label mt-1 text-[9px]">voice to drafts</span>
+          </span>
         </div>
-        <span className="flex items-center gap-2">
-          <span className={`h-1.5 w-1.5 rounded-full ${health?.mode === "live" ? "live-dot bg-marigold" : "bg-muted"}`} />
-          <span className="label">{health?.mode === "live" ? "live" : "demo"}</span>
-        </span>
-      </header>
 
-      <main className="flex-1 px-6 pb-28 pt-8">
-        <motion.div
-          key={tab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-        >
-            {tab === "home" && (
-              <section className="space-y-10">
-                <div>
-                  <p className="label">{scheduled ? "next call" : "schedule"}</p>
-                  <h1 className="mt-3 font-serif text-[34px] leading-[1.1] tracking-[-0.01em]">
-                    {scheduled ? (
-                      <>
-                        {clockLabel(scheduled.scheduled_for)}
-                        <span className="text-muted"> / </span>
-                        <span className="text-muted">{timeLabel(scheduled.scheduled_for).split(",")[0]}</span>
-                      </>
-                    ) : (
-                      <>
-                        No call set<span className="text-muted">.</span>
-                      </>
-                    )}
-                  </h1>
-                  <p className="mt-4 max-w-[34ch] text-[15px] leading-relaxed text-muted">
-                    {scheduled?.notes_page_id
-                      ? "The agent has read your page. It will open with what you wrote down."
-                      : "One call a day. A page of notes makes it specific instead of general."}
-                  </p>
-                </div>
+        <nav className="mt-5 space-y-0.5">
+          {NAV.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              onClick={() => setTab(key)}
+              aria-current={tab === key ? "page" : undefined}
+              className={`flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[13px] transition-colors ${
+                tab === key ? "bg-cream-deep text-navy" : "text-navy-soft hover:bg-cream-deep/60 hover:text-navy"
+              }`}
+            >
+              <Icon size={15} strokeWidth={1.8} className={tab === key ? "text-marigold" : "text-muted"} />
+              <span className="flex-1 text-left">{label}</span>
+              {key === "inbox" && inboxSummary.waiting > 0 && (
+                <span className="num text-[11px] text-muted">{inboxSummary.waiting}</span>
+              )}
+            </button>
+          ))}
+        </nav>
 
-                <div className="space-y-0">
-                  <Row label="call" value={scheduled ? "scheduled" : "none"} />
-                  <Row label="page" value={scheduled?.notes_page_id ? "read" : "none"} />
-                  <Row
-                    label="drafts waiting"
-                    value={String(inboxSummary.waiting)}
-                    accent={inboxSummary.waiting > 0}
+        <div className="mt-auto space-y-2 px-1 pt-6">
+          <div className="flex items-center gap-2 rounded-[8px] border border-cream-border px-2.5 py-2">
+            <span className={`dot ${health?.mode === "live" ? "live-dot bg-marigold" : "bg-muted"}`} />
+            <span className="label text-[9px]">{health?.mode === "live" ? "live" : "demo"}</span>
+            {profile?.name && <span className="ml-auto truncate text-[11px] text-muted">{profile.name}</span>}
+          </div>
+          <a href="/studio" className="btn btn-quiet btn-block justify-start px-2 text-[12px]">
+            Studio <ExternalLink size={12} />
+          </a>
+        </div>
+      </aside>
+      </div>
+
+      <div className="flex min-h-dvh min-w-0 flex-col">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-cream-border bg-cream/85 px-5 py-3 backdrop-blur lg:hidden">
+          <span className="flex items-center gap-2">
+            <span className="grid h-6 w-6 place-items-center rounded-[6px] bg-marigold text-[11px] font-semibold text-[#08090b]">
+              P
+            </span>
+            <span className="text-[13px] font-semibold tracking-[-0.01em] text-navy">PostMate</span>
+            {profile?.name && <span className="label ml-1 text-[9px]">{profile.name}</span>}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className={`dot ${health?.mode === "live" ? "live-dot bg-marigold" : "bg-muted"}`} />
+            <span className="label text-[9px]">{health?.mode === "live" ? "live" : "demo"}</span>
+          </span>
+        </header>
+
+        <main className="min-w-0 flex-1 px-5 pb-28 pt-6 lg:px-10 lg:pb-16 lg:pt-9">
+          <div className="mx-auto w-full max-w-[920px]">
+            <motion.div
+              key={tab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+            >
+              {tab === "home" && (
+                <section className="space-y-4">
+                  <PageHeader
+                    label="Today"
+                    title={scheduled ? <>Call at {clockLabel(scheduled.scheduled_for)}</> : "No call set."}
+                    sub={
+                      scheduled?.notes_page_id
+                        ? "The agent has read your page. It will open with what you wrote down."
+                        : "One call a day. A page of notes makes it specific instead of general."
+                    }
                   />
-                  <Row label="grounded" value={groundedRatio(inboxSummary)} />
-                </div>
 
-                <div className="space-y-3">
-                  <button
-                    onClick={voice?.configured ? callNow : startBrowserCall}
-                    disabled={busy === "call"}
-                    className="w-full rounded-[3px] bg-marigold px-4 py-3.5 text-[15px] font-medium text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-50"
-                  >
-                    {busy === "call" ? "Dialling" : voice?.configured ? "Call me now" : "Start a call in this browser"}
-                  </button>
-                  {!voice?.configured && (
-                    <p className="text-[13px] leading-relaxed text-muted">
-                      Speak into your microphone. Sarvam transcribes you, the agent answers out loud, and the transcript
-                      becomes the source for your drafts. No phone number involved.
-                    </p>
-                  )}
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
+                  <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_248px] lg:items-start">
+                    <div className="panel p-5">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="label">Next scheduled call</p>
+                          <p className="mt-2 font-serif text-[30px] leading-none tracking-[-0.01em] text-navy">
+                            {scheduled ? clockLabel(scheduled.scheduled_for) : "—"}
+                          </p>
+                          <p className="mt-2 text-[12.5px] text-muted">
+                            {scheduled
+                              ? `${timeLabel(scheduled.scheduled_for)} · ${STATUS_TEXT[scheduled.status] ?? scheduled.status}`
+                              : "Nothing on the calendar. Start one now, or set tonight's."}
+                          </p>
+                        </div>
+                        <span className={`chip ${voice?.configured ? "chip-ok" : ""}`}>
+                          {voice?.configured ? "telephony" : "browser"}
+                        </span>
+                      </div>
+
+                      <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+                        <button
+                          onClick={voice?.configured ? callNow : startBrowserCall}
+                          disabled={busy === "call"}
+                          className="btn btn-primary flex-1"
+                        >
+                          <Mic size={15} />
+                          {busy === "call" ? "Dialling" : voice?.configured ? "Call me now" : "Start a call in this browser"}
+                        </button>
+                        <button onClick={scheduleTonight} disabled={busy === "schedule"} className="btn">
+                          <CalendarClock size={14} />
+                          {busy === "schedule" ? "Scheduling" : "Schedule tonight"}
+                        </button>
+                      </div>
+
+                      <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
+                        {voice?.configured
+                          ? "The agent rings your number at that time, in Hinglish, one question at a time."
+                          : "Speak into your microphone. Sarvam transcribes you, the agent answers out loud, and the transcript becomes the source for your drafts. No phone number involved."}
+                      </p>
+                    </div>
+
+                    <div className="panel overflow-hidden">
+                      <div className="border-b border-cream-border px-4 py-2.5">
+                        <span className="label">In the inbox</span>
+                      </div>
+                      <StatRow
+                        label="waiting"
+                        value={<CountUp to={inboxSummary.waiting} duration={0.7} className="num text-[15px] text-navy" />}
+                        hint="drafts"
+                      />
+                      <StatRow
+                        label="grounded"
+                        value={<span className="num text-[15px] text-navy">{groundedRatio(inboxSummary)}</span>}
+                        hint="passed the check"
+                        accent={inboxSummary.waiting > 0 && inboxSummary.grounded === inboxSummary.waiting}
+                      />
+                      <StatRow
+                        label="sources"
+                        value={<span className="num text-[15px] text-navy">{sources.length}</span>}
+                        hint={selected ? "for the open interview" : "none open"}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="panel overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-cream-border px-4 py-2.5">
+                      <span className="label">Start here</span>
+                      <span className="label text-[9px]">no call needed</span>
+                    </div>
+                    <ActionRow
+                      icon={<Sparkles size={15} />}
+                      title={busy === "example" ? "Opening the example" : "Worked example"}
+                      hint="A real transcript, a real page, four drafts the real pipeline wrote. Nothing is dialled."
                       onClick={openExample}
                       disabled={busy === "example"}
-                      className="rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
-                    >
-                      {busy === "example" ? "Opening" : "Worked example"}
-                    </button>
-                    <button
-                      onClick={scheduleTonight}
-                      disabled={busy === "schedule"}
-                      className="rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
-                    >
-                      Schedule tonight
-                    </button>
+                    />
+                    <ActionRow
+                      icon={<FileText size={15} />}
+                      title={busy === "page" ? "Reading the page" : "Add a page of notes"}
+                      hint="Document AI parses handwriting, and the agent asks about what you wrote."
+                      onClick={() => fileRef.current?.click()}
+                      disabled={busy === "page"}
+                    />
+                    <ActionRow
+                      icon={<MessagesSquare size={15} />}
+                      title="Open the studio"
+                      hint="The first build: recorder, translate, dictate, rank. Every control labelled with what it really does."
+                      onClick={() => {
+                        window.location.href = "/studio";
+                      }}
+                    />
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*,application/pdf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) uploadPage(file);
+                      }}
+                    />
                   </div>
-                  <button
-                    onClick={() => fileRef.current?.click()}
-                    disabled={busy === "page"}
-                    className="w-full rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
-                  >
-                    {busy === "page" ? "Reading" : "Add a page"}
-                  </button>
 
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*,application/pdf"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) uploadPage(file);
-                    }}
-                  />
-                </div>
+                  {(health?.storage === "ephemeral" || (voice && !voice.configured)) && (
+                    <div className="panel overflow-hidden">
+                      <div className="border-b border-cream-border px-4 py-2.5">
+                        <span className="label">What this instance cannot do</span>
+                      </div>
+                      {health?.storage === "ephemeral" && (
+                        <div className="flex gap-3 border-b border-cream-border px-4 py-3 last:border-b-0">
+                          <span className="mt-1.5 dot bg-marigold" />
+                          <p className="text-[12.5px] leading-relaxed text-muted">
+                            {health?.durableStore === "postgres"
+                              ? "Interviews and drafts are saved to a Postgres store and survive a server restart. Only this host's working copy on temporary disk does not."
+                              : "This host has no writable disk, so interviews and drafts live in temporary storage and reset when the server restarts. Everything else is real."}
+                          </p>
+                        </div>
+                      )}
+                      {voice && !voice.configured && (
+                        <div className="flex gap-3 px-4 py-3">
+                          <span className="mt-1.5 dot bg-rust" />
+                          <p className="text-[12.5px] leading-relaxed text-muted">
+                            Telephony is not configured on this server, so no call is placed.
+                            {voice.missing.length > 0 && (
+                              <>
+                                {" "}
+                                Missing: <span className="num text-navy-soft">{voice.missing.join(" ")}</span>
+                              </>
+                            )}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
 
-                {health?.storage === "ephemeral" && (
-                  <p className="border-t border-cream-border pt-5 text-[13px] leading-relaxed text-muted">
-                    <span className="mr-2 inline-block h-2 w-2 translate-y-[-1px] bg-marigold" />
-                    {health?.durableStore === "postgres"
-                      ? "Interviews and drafts are saved to a Postgres store and survive a server restart. Only this host's working copy on temporary disk does not."
-                      : "This host has no writable disk, so interviews and drafts live in temporary storage and reset when the server restarts. Everything else is real."}
-                  </p>
-                )}
-
-                {voice && !voice.configured && (
-                  <p className="border-t border-cream-border pt-5 text-[13px] leading-relaxed text-muted">
-                    <span className="mr-2 inline-block h-2 w-2 translate-y-[-1px] bg-rust" />
-                    Telephony is not configured on this server, so no call is placed.
-                    {voice.missing.length > 0 && (
-                      <>
-                        {" "}Missing: <span className="num text-navy-soft">{voice.missing.join(" ")}</span>
-                      </>
-                    )}
-                  </p>
-                )}
-              </section>
-            )}
-
-            {tab === "interviews" && (
-              <section className="space-y-8">
-                <h1 className="font-serif text-[30px] leading-tight">Interviews</h1>
-
-                {interviews.length === 0 ? (
-                  <p className="border-t border-cream-border pt-6 text-[15px] text-muted">
-                    No interviews yet. Schedule one from Home; it appears here with its transcript.
-                  </p>
-                ) : (
-                  <ul className="border-t border-cream-border">
-                    {interviews.map((i) => (
-                      <li key={i.id} className="border-b border-cream-border">
-                        <button
-                          onClick={() => setSelectedId(i.id)}
-                          className={`flex w-full items-baseline justify-between gap-4 py-4 text-left transition-colors ${
-                            selectedId === i.id ? "text-navy" : "text-navy-soft hover:text-navy"
-                          }`}
-                        >
-                          <span className="flex items-baseline gap-3">
-                            <span className={`h-3 w-[2px] ${selectedId === i.id ? "bg-marigold" : "bg-transparent"}`} />
-                            <span className="num text-[13px]">{timeLabel(i.scheduled_for)}</span>
-                          </span>
-                          <span className="label">
-                            {STATUS_TEXT[i.status] ?? i.status}
-                            {i.duration_s ? ` · ${Math.round(i.duration_s)}s` : ""}
-                          </span>
+              {tab === "interviews" && (
+                <section className="space-y-4">
+                  <PageHeader
+                    label="History"
+                    title="Interviews"
+                    sub={
+                      interviews.length === 0
+                        ? "Every call lands here with its transcript, in the language you spoke."
+                        : `${interviews.length} recorded. Only your turns become sources; the agent's questions never do.`
+                    }
+                    actions={
+                      selected && sources.length > 0 ? (
+                        <button onClick={writeDrafts} disabled={busy === "drafts"} className="btn btn-primary">
+                          <PenLine size={14} />
+                          {busy === "drafts" ? "Writing" : "Write drafts"}
                         </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                      ) : null
+                    }
+                  />
 
-                {selected && selected.transcript_json && (
-                  <div>
-                    <p className="label mb-4">
-                      transcript{selected.transcript_language ? ` · ${selected.transcript_language}` : ""}
-                    </p>
-                    <ol className="space-y-5">
-                      {(JSON.parse(selected.transcript_json) as Array<{ role: string; text: string }>).map((turn, index) => (
-                        <li key={index} className="grid grid-cols-[42px_1fr] gap-3">
-                          <span className={`label pt-1 ${turn.role === "user" ? "text-marigold" : ""}`}>
-                            {turn.role === "user" ? "you" : "agt"}
-                          </span>
-                          <span className={`text-[15px] leading-relaxed ${turn.role === "user" ? "text-navy" : "text-muted"}`}>
-                            {turn.text}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                    <p className="mt-5 border-t border-cream-border pt-4 text-[13px] text-muted">
-                      Only your turns become sources. The agent&apos;s questions never do.
-                    </p>
-                    {selected.transcript_source === "sample" && (
-                      <p className="mt-4 border-t border-cream-border pt-4 text-[13px] leading-relaxed text-muted">
-                        <span className="mr-2 inline-block h-2 w-2 translate-y-[-1px] bg-rust" />
-                        Sample transcript, written for the worked example. No call was placed, and the drafts below were
-                        built from it by the same code that runs on a real one.
-                      </p>
-                    )}
+                  <div className="grid items-start gap-4 lg:grid-cols-[264px_minmax(0,1fr)]">
+                    <div className="panel overflow-hidden">
+                      {interviews.length === 0 ? (
+                        <p className="px-4 py-6 text-[13px] leading-relaxed text-muted">
+                          Nothing yet. Schedule a call from Home and its transcript appears here.
+                        </p>
+                      ) : (
+                        <ul>
+                          {interviews.map((i) => (
+                            <li key={i.id} className="border-b border-cream-border last:border-b-0">
+                              <button
+                                onClick={() => setSelectedId(i.id)}
+                                className={`flex w-full items-center justify-between gap-3 border-l-2 px-3.5 py-3 text-left transition-colors ${
+                                  selectedId === i.id
+                                    ? "border-l-marigold bg-cream-deep"
+                                    : "border-l-transparent hover:bg-cream-deep/60"
+                                }`}
+                              >
+                                <span className="min-w-0">
+                                  <span className="num block text-[12px] text-navy-soft">
+                                    {timeLabel(i.scheduled_for)}
+                                  </span>
+                                  <span className="mt-0.5 block truncate text-[11.5px] text-muted">
+                                    {i.transcript_json ? "transcript" : "no transcript"}
+                                    {i.duration_s ? ` · ${Math.round(i.duration_s)}s` : ""}
+                                  </span>
+                                </span>
+                                <span className={`chip ${statusChipClass(i.status)}`}>
+                                  {STATUS_TEXT[i.status] ?? i.status}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div className="space-y-4">
+                      {!selected ? (
+                        <EmptyPanel
+                          title="No interview open"
+                          body="Pick one on the left, or open the worked example from Home to see the whole pipeline with no phone and no key."
+                        />
+                      ) : (
+                        <>
+                          <div className="panel overflow-hidden">
+                            <div className="flex items-center justify-between border-b border-cream-border px-4 py-2.5">
+                              <span className="label">Transcript</span>
+                              <span className="label text-[9px]">
+                                {selected.transcript_language ?? "language unknown"}
+                                {selected.transcript_json
+                                  ? ` · ${(JSON.parse(selected.transcript_json) as Array<unknown>).length} turns`
+                                  : ""}
+                              </span>
+                            </div>
+                            {selected.transcript_json ? (
+                              <ol>
+                                {(JSON.parse(selected.transcript_json) as Array<{ role: string; text: string }>).map(
+                                  (turn, index) => (
+                                    <li
+                                      key={index}
+                                      className="grid grid-cols-[46px_minmax(0,1fr)] gap-3 border-b border-cream-border px-4 py-3 last:border-b-0"
+                                    >
+                                      <span
+                                        className={`label pt-0.5 text-[9px] ${
+                                          turn.role === "user" ? "text-marigold" : ""
+                                        }`}
+                                      >
+                                        {turn.role === "user" ? "you" : "agent"}
+                                      </span>
+                                      <span
+                                        className={`text-[13.5px] leading-[1.65] ${
+                                          turn.role === "user" ? "text-navy" : "text-muted"
+                                        }`}
+                                      >
+                                        {turn.text}
+                                      </span>
+                                    </li>
+                                  )
+                                )}
+                              </ol>
+                            ) : (
+                              <p className="px-4 py-5 text-[13px] text-muted">
+                                No transcript yet. A call that has not happened leaves this empty on purpose.
+                              </p>
+                            )}
+                            {selected.transcript_source === "sample" && (
+                              <div className="flex gap-3 border-t border-cream-border bg-cream/40 px-4 py-3">
+                                <span className="mt-1.5 dot bg-rust" />
+                                <p className="text-[12px] leading-relaxed text-muted">
+                                  Sample transcript, written for the worked example. No call was placed, and the drafts
+                                  below were built from it by the same code that runs on a real one.
+                                </p>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="panel overflow-hidden">
+                            <div className="flex items-center justify-between border-b border-cream-border px-4 py-2.5">
+                              <span className="label">Sources</span>
+                              <span className="label text-[9px]">your words only</span>
+                            </div>
+                            {sources.length === 0 ? (
+                              <p className="px-4 py-5 text-[13px] leading-relaxed text-muted">
+                                Nothing to ground a draft in yet: no transcript turns and no parsed page.
+                              </p>
+                            ) : (
+                              <ul>
+                                {sources.map((s) => (
+                                  <li
+                                    key={s.id}
+                                    className="flex items-center justify-between gap-3 border-b border-cream-border px-4 py-2.5 last:border-b-0"
+                                  >
+                                    <span className="flex min-w-0 items-center gap-2">
+                                      <span className="dot bg-line-strong" />
+                                      <span className="truncate text-[13px] text-navy-soft">{s.label ?? s.id}</span>
+                                    </span>
+                                    <span className="num shrink-0 text-[11px] text-muted">{s.characters}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                            <div className="border-t border-cream-border px-4 py-3">
+                              <button
+                                onClick={writeDrafts}
+                                disabled={busy === "drafts" || sources.length === 0}
+                                className="btn btn-primary btn-block"
+                              >
+                                <PenLine size={14} />
+                                {busy === "drafts" ? "Writing" : "Write drafts from these words"}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="panel overflow-hidden">
+                            <div className="border-b border-cream-border px-4 py-2.5">
+                              <span className="label">Check any sentence</span>
+                            </div>
+                            <div className="px-4 py-4">
+                              <p className="text-[12.5px] leading-relaxed text-muted">
+                                The same check the drafts went through. One word the sources never said and it fails.
+                              </p>
+                              <textarea
+                                value={checkText}
+                                onChange={(e) => {
+                                  setCheckText(e.target.value);
+                                  setCheckResult(null);
+                                }}
+                                rows={3}
+                                placeholder="Type a sentence, or paste one someone else wrote for you."
+                                className="field mt-3 resize-none"
+                              />
+                              <div className="mt-3 flex items-center justify-between gap-4">
+                                <button
+                                  onClick={() => {
+                                    setCheckText(
+                                      "Aaj maine deploy pipeline 40% faster kar diya aur teen naye customers onboard kiye."
+                                    );
+                                    setCheckResult(null);
+                                  }}
+                                  className="text-[11.5px] text-muted underline decoration-cream-border underline-offset-4 transition-colors hover:text-navy-soft"
+                                >
+                                  try an invented sentence
+                                </button>
+                                <button
+                                  onClick={checkSentence}
+                                  disabled={busy === "check" || checkText.trim().length === 0}
+                                  className="btn"
+                                >
+                                  {busy === "check" ? "Checking" : "Check it"}
+                                </button>
+                              </div>
+
+                              {checkResult && (
+                                <div className="mt-4 flex items-start gap-3 rounded-[8px] border border-cream-border bg-cream/60 p-3">
+                                  <StatusMark
+                                    status={checkResult.ok ? "done" : "failed"}
+                                    size={20}
+                                    doneColor="var(--sage)"
+                                    errorColor="var(--rust)"
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="text-[13px] font-medium text-navy">
+                                      {checkResult.ok ? "Grounded" : "Not grounded"}
+                                    </p>
+                                    {checkResult.ok ? (
+                                      <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
+                                        Every word here appears in the transcript or the page above.
+                                      </p>
+                                    ) : (
+                                      <>
+                                        {checkResult.inserted.length > 0 && (
+                                          <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
+                                            Not in your sources:{" "}
+                                            <span className="text-navy">
+                                              {checkResult.inserted.map((i) => i.token).join(", ")}
+                                            </span>
+                                          </p>
+                                        )}
+                                        {checkResult.numbers.length > 0 && (
+                                          <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
+                                            Numbers you never said:{" "}
+                                            <span className="text-navy">{checkResult.numbers.join(", ")}</span>
+                                          </p>
+                                        )}
+                                        {checkResult.inserted.length === 0 && checkResult.numbers.length === 0 && (
+                                          <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
+                                            The words are all there, but not in the shape of a sentence the sources
+                                            support.
+                                          </p>
+                                        )}
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
-                )}
+                </section>
+              )}
 
-                {selected && (
-                  <div>
-                    <p className="label mb-4">sources</p>
-                    {sources.length === 0 ? (
-                      <p className="text-[15px] text-muted">Nothing to ground a draft in yet: no transcript turns and no parsed page.</p>
+              {tab === "call" && (
+                <section className="space-y-4">
+                  <PageHeader
+                    label="Voice"
+                    title="Say it out loud."
+                    sub="Your microphone, Sarvam's ears, and the agent answering in its own voice. Nothing here is a recording of a phone call, and nothing is scripted."
+                    actions={
+                      <button onClick={() => setTab("home")} className="btn btn-quiet">
+                        <ArrowLeft size={14} /> Home
+                      </button>
+                    }
+                  />
+
+                  <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+                    <div className="panel flex flex-col items-center px-6 py-7">
+                      <SignalOrb
+                        state={callState}
+                        size={176}
+                        color="#c98a3f"
+                        highlight="#fff2dc"
+                        onClick={toggleMic}
+                        ariaLabel={
+                          callState === "listening" ? "Stop and send this turn" : "Start a call in this browser"
+                        }
+                      />
+                      <p className="mt-6 flex items-center gap-2">
+                        <span
+                          className={`dot ${
+                            callState === "listening"
+                              ? "live-dot bg-rust"
+                              : callState === "idle"
+                                ? "bg-muted"
+                                : "live-dot bg-marigold"
+                          }`}
+                        />
+                        <span className="label">{CALL_STATE_TEXT[callState]}</span>
+                      </p>
+                      <button
+                        onClick={toggleMic}
+                        disabled={callState === "thinking" || callState === "speaking"}
+                        className={`btn btn-block mt-4 ${callState === "listening" ? "btn-danger" : "btn-primary"}`}
+                      >
+                        <Mic size={15} />
+                        {callState === "listening"
+                          ? "Stop and send"
+                          : callState === "thinking"
+                            ? "Thinking"
+                            : callState === "speaking"
+                              ? "Speaking"
+                              : callTurns.length === 0
+                                ? "Start the call"
+                                : "Hold to talk"}
+                      </button>
+                      <p className="mt-3 text-center text-[11.5px] leading-relaxed text-muted">
+                        {callTurns.some((turn) => turn.role === "user")
+                          ? "End the call when you are done, and the drafts are written from your turns."
+                          : "The agent speaks first. Answer however you actually talk."}
+                      </p>
+                      {callTurns.some((turn) => turn.role === "user") && (
+                        <button
+                          onClick={finishBrowserCall}
+                          disabled={busy === "session"}
+                          className="btn btn-block mt-2"
+                        >
+                          <PhoneOff size={14} />
+                          {busy === "session" ? "Saving" : "End and write drafts from this"}
+                        </button>
+                      )}
+                      {micError && (
+                        <div className="mt-4 flex w-full gap-3 rounded-[8px] border border-cream-border p-3">
+                          <span className="mt-1.5 dot bg-rust" />
+                          <p className="text-[12px] leading-relaxed text-muted">{micError}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="panel overflow-hidden">
+                      <div className="flex items-center justify-between border-b border-cream-border px-4 py-2.5">
+                        <span className="label">Conversation</span>
+                        <span className="label text-[9px]">
+                          {callTurns.length === 0 ? "not started" : `${callTurns.length} turns`}
+                        </span>
+                      </div>
+                      {callTurns.length === 0 ? (
+                        <p className="px-4 py-6 text-[13px] leading-relaxed text-muted">
+                          Press start and the agent will say hello.
+                        </p>
+                      ) : (
+                        <ol>
+                          {callTurns.map((turn, index) => (
+                            <li
+                              key={index}
+                              className="grid grid-cols-[46px_minmax(0,1fr)] gap-3 border-b border-cream-border px-4 py-3 last:border-b-0"
+                            >
+                              <span
+                                className={`label pt-0.5 text-[9px] ${turn.role === "user" ? "text-marigold" : ""}`}
+                              >
+                                {turn.role === "user" ? "you" : "agent"}
+                              </span>
+                              <span
+                                className={`text-[13.5px] leading-[1.65] ${
+                                  turn.role === "user" ? "text-navy" : "text-muted"
+                                }`}
+                              >
+                                {turn.text}
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {tab === "inbox" && (
+                <section className="space-y-4">
+                  <PageHeader
+                    label="Drafts"
+                    title="Post inbox"
+                    sub={
+                      inbox.length === 0
+                        ? "Nothing yet. Drafts appear here after an interview."
+                        : `${inbox.length} drafts. Your sentences, chosen and ordered, checked against the transcript before you saw them.`
+                    }
+                    actions={
+                      inbox.length > 1 ? (
+                        <button onClick={rankDrafts} disabled={busy === "rank"} className="btn">
+                          <Layers size={14} />
+                          {busy === "rank" ? "Ranking" : "Rank with Prism"}
+                        </button>
+                      ) : null
+                    }
+                  />
+
+                  {inbox.length === 0 ? (
+                    <div className="panel flex flex-col items-start gap-3 px-5 py-7">
+                      <div className="empty-rule h-px w-24 bg-marigold" />
+                      <p className="mt-2 font-serif text-[20px] text-navy">The inbox is empty</p>
+                      <p className="max-w-[46ch] text-[13px] leading-relaxed text-muted">
+                        A worked example fills it in one click: a real transcript, a real page, and the drafts the
+                        pipeline wrote from them.
+                      </p>
+                      <button onClick={openExample} disabled={busy === "example"} className="btn btn-primary mt-1">
+                        <Sparkles size={14} />
+                        {busy === "example" ? "Opening" : "Open the worked example"}
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      {inbox.map((d) => (
+                        <article key={d.id} className="panel p-5">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                              <span className="chip">{d.platform === "x" ? "X" : "LinkedIn"}</span>
+                              <span className="num text-[11px] text-muted">{timeLabel(d.scheduled_for)}</span>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                              <span className={`chip ${d.verify_status === "ok" ? "chip-ok" : "chip-bad"}`}>
+                                {d.verify_status === "ok" ? "grounded" : d.verify_status}
+                              </span>
+                              <span className="num text-[11px] text-muted">{d.body.length}</span>
+                            </div>
+                          </div>
+
+                          <p className="mt-4 whitespace-pre-wrap font-serif text-[15.5px] leading-[1.7] text-navy-soft">
+                            {d.body}
+                          </p>
+
+                          {ranked[d.id] && (
+                            <p className="mt-3 flex items-center gap-2 text-[11.5px] text-muted">
+                              <span className="dot bg-marigold" />
+                              prism {Math.round(ranked[d.id].confidence * 100)}% · {ranked[d.id].summary}
+                            </p>
+                          )}
+
+                          <SourceMap
+                            sourceMapJson={d.source_map_json}
+                            labelFor={labelForSource}
+                            defaultOpen={d.id === inbox[0]?.id}
+                          />
+
+                          <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-cream-border pt-3">
+                            <button onClick={() => copyDraft(d.body)} className="btn btn-quiet">
+                              <Copy size={13} /> Copy
+                            </button>
+                            <button onClick={() => translate(d)} disabled={busy === d.id} className="btn btn-quiet">
+                              <Languages size={13} /> Roman Hindi
+                            </button>
+                            <button onClick={() => listen(d)} disabled={busy === d.id} className="btn btn-quiet">
+                              <Play size={13} /> Listen
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+
+                      {cutList.length > 0 && (
+                        <div className="panel overflow-hidden">
+                          <div className="flex items-center justify-between border-b border-cream-border px-4 py-2.5">
+                            <span className="label">Not used</span>
+                            <span className="label text-[9px]">your words, not in the draft</span>
+                          </div>
+                          <ul>
+                            {cutList.slice(0, 6).map((cut, index) => (
+                              <li
+                                key={index}
+                                className="border-b border-cream-border px-4 py-3 text-[13px] leading-relaxed text-muted last:border-b-0"
+                              >
+                                {cut.text}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </section>
+              )}
+
+              {tab === "journal" && (
+                <section className="space-y-4">
+                  <PageHeader
+                    label="Notes"
+                    title="Journal"
+                    sub="Every page and every transcript, in the order they happened."
+                  />
+
+                  <div className="panel overflow-hidden">
+                    <div className="flex items-center gap-2 border-b border-cream-border px-3.5 py-2.5">
+                      <Search size={14} className="text-muted" />
+                      <input
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search your pages"
+                        className="w-full bg-transparent text-[13px] text-navy outline-none placeholder:text-muted"
+                      />
+                      {search && (
+                        <button onClick={() => setSearch("")} className="label text-[9px] hover:text-navy-soft">
+                          clear
+                        </button>
+                      )}
+                    </div>
+                    {filtered.length === 0 ? (
+                      <div className="px-5 py-8">
+                        <div className="empty-rule h-px w-24 bg-marigold" />
+                        <p className="mt-5 font-serif text-[20px] text-navy">Nothing written down yet</p>
+                        <p className="mt-2 max-w-[40ch] text-[13px] leading-relaxed text-muted">
+                          The first interview fills this page. Until then it stays empty on purpose.
+                        </p>
+                      </div>
                     ) : (
-                      <ul className="border-t border-cream-border">
-                        {sources.map((s) => (
-                          <li key={s.id} className="flex items-baseline justify-between border-b border-cream-border py-3">
-                            <span className="text-[14px] text-navy-soft">{s.label ?? s.id}</span>
-                            <span className="num text-[12px] text-muted">{s.characters}</span>
+                      <ul>
+                        {filtered.map((i) => (
+                          <li key={i.id} className="border-b border-cream-border last:border-b-0">
+                            <button
+                              onClick={() => {
+                                setSelectedId(i.id);
+                                setTab("interviews");
+                              }}
+                              className="w-full px-4 py-3.5 text-left transition-colors hover:bg-cream-deep/60"
+                            >
+                              <span className="flex items-center justify-between gap-3">
+                                <span className="num text-[11px] text-muted">{timeLabel(i.scheduled_for)}</span>
+                                <span className={`chip ${statusChipClass(i.status)}`}>
+                                  {STATUS_TEXT[i.status] ?? i.status}
+                                </span>
+                              </span>
+                              <span className="mt-1.5 line-clamp-2 block text-[13px] leading-relaxed text-navy-soft">
+                                {i.notes_digest || "No page for this interview."}
+                              </span>
+                            </button>
                           </li>
                         ))}
                       </ul>
                     )}
-                    <button
-                      onClick={writeDrafts}
-                      disabled={busy === "drafts" || sources.length === 0}
-                      className="mt-6 w-full rounded-[3px] bg-marigold px-4 py-3.5 text-[15px] font-medium text-[#0b0c0e] disabled:opacity-40"
-                    >
-                      {busy === "drafts" ? "Writing" : "Write drafts from these words"}
-                    </button>
-
-                    <div className="mt-8 border-t border-cream-border pt-5">
-                      <p className="label">check any sentence</p>
-                      <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                        The same check the drafts went through. One word the sources never said and it fails.
-                      </p>
-                      <textarea
-                        value={checkText}
-                        onChange={(e) => {
-                          setCheckText(e.target.value);
-                          setCheckResult(null);
-                        }}
-                        rows={3}
-                        placeholder="Type a sentence, or paste one someone else wrote for you."
-                        className="mt-3 w-full resize-none rounded-[3px] border border-cream-border bg-transparent p-3 text-[14px] leading-relaxed text-navy outline-none placeholder:text-muted focus:border-marigold"
-                      />
-                      <div className="mt-3 flex items-center justify-between gap-4">
-                        <button
-                          onClick={() => {
-                            setCheckText(
-                              "Aaj maine deploy pipeline 40% faster kar diya aur teen naye customers onboard kiye."
-                            );
-                            setCheckResult(null);
-                          }}
-                          className="label text-muted underline decoration-cream-border underline-offset-4 hover:text-navy-soft"
-                        >
-                          try an invented sentence
-                        </button>
-                        <button
-                          onClick={checkSentence}
-                          disabled={busy === "check" || checkText.trim().length === 0}
-                          className="rounded-[3px] border border-cream-border px-4 py-2.5 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-40"
-                        >
-                          {busy === "check" ? "Checking" : "Check it"}
-                        </button>
-                      </div>
-
-                      {checkResult && (
-                        <div className="mt-4 border-t border-cream-border pt-4">
-                          <p className="flex items-baseline gap-2">
-                            <span className={`h-2 w-2 translate-y-[-1px] ${checkResult.ok ? "bg-marigold" : "bg-rust"}`} />
-                            <span className="label">{checkResult.ok ? "grounded" : "not grounded"}</span>
-                          </p>
-                          {checkResult.ok ? (
-                            <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                              Every word here appears in the transcript or the page above.
-                            </p>
-                          ) : (
-                            <>
-                              {checkResult.inserted.length > 0 && (
-                                <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                                  Not in your sources:{" "}
-                                  <span className="text-navy">{checkResult.inserted.map((i) => i.token).join(", ")}</span>
-                                </p>
-                              )}
-                              {checkResult.numbers.length > 0 && (
-                                <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                                  Numbers you never said:{" "}
-                                  <span className="text-navy">{checkResult.numbers.join(", ")}</span>
-                                </p>
-                              )}
-                              {checkResult.inserted.length === 0 && checkResult.numbers.length === 0 && (
-                                <p className="mt-2 text-[13px] text-muted">
-                                  The words are all there, but not in the shape of a sentence the sources support.
-                                </p>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
                   </div>
-                )}
-              </section>
-            )}
 
-            {tab === "call" && (
-              <section className="space-y-8">
-                <div>
-                  <button onClick={() => setTab("home")} className="label text-muted hover:text-navy-soft">
-                    &larr; home
-                  </button>
-                  <p className="label mt-6">browser call</p>
-                  <h1 className="mt-3 font-serif text-[30px] leading-tight">Say it out loud.</h1>
-                  <p className="mt-3 max-w-[38ch] text-[14px] leading-relaxed text-muted">
-                    Your microphone, Sarvam&apos;s ears, and the agent answering in its own voice. Nothing here is a
-                    recording of a phone call, and nothing is scripted.
+                  <p className="px-1 text-[11.5px] text-muted">
+                    Weekly recap is not built. Saying so beats faking a summary.
                   </p>
-                </div>
-
-                <div className="space-y-5 border-t border-cream-border pt-5">
-                  {callTurns.length === 0 ? (
-                    <p className="text-[15px] text-muted">Press the button and the agent will say hello.</p>
-                  ) : (
-                    <ol className="space-y-5">
-                      {callTurns.map((turn, index) => (
-                        <li key={index} className="grid grid-cols-[42px_1fr] gap-3">
-                          <span className={`label pt-1 ${turn.role === "user" ? "text-marigold" : ""}`}>
-                            {turn.role === "user" ? "you" : "agt"}
-                          </span>
-                          <span className={`text-[15px] leading-relaxed ${turn.role === "user" ? "text-navy" : "text-muted"}`}>
-                            {turn.text}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </div>
-
-                <div className="space-y-3 border-t border-cream-border pt-5">
-                  <button
-                    onClick={toggleMic}
-                    disabled={callState === "thinking" || callState === "speaking"}
-                    className={`w-full rounded-[3px] px-4 py-3.5 text-[15px] font-medium transition-opacity disabled:opacity-50 ${
-                      callState === "listening"
-                        ? "border border-rust text-rust"
-                        : "bg-marigold text-[#0b0c0e] hover:opacity-90"
-                    }`}
-                  >
-                    {callState === "listening"
-                      ? "Stop and send"
-                      : callState === "thinking"
-                        ? "Thinking"
-                        : callState === "speaking"
-                          ? "Speaking"
-                          : callTurns.length === 0
-                            ? "Start the call"
-                            : "Hold to talk"}
-                  </button>
-                  <p className="label text-muted">
-                    {callState === "listening"
-                      ? "listening"
-                      : callState === "thinking"
-                        ? "transcribing and thinking"
-                        : callState === "speaking"
-                          ? "speaking"
-                          : "idle"}
-                  </p>
-
-                  {callTurns.some((turn) => turn.role === "user") && (
-                    <button
-                      onClick={finishBrowserCall}
-                      disabled={busy === "session"}
-                      className="w-full rounded-[3px] border border-cream-border px-3 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
-                    >
-                      {busy === "session" ? "Saving" : "End and write drafts from this"}
-                    </button>
-                  )}
-
-                  {micError && (
-                    <p className="border-t border-cream-border pt-4 text-[13px] leading-relaxed text-muted">
-                      <span className="mr-2 inline-block h-2 w-2 translate-y-[-1px] bg-rust" />
-                      {micError}
-                    </p>
-                  )}
-                </div>
-              </section>
-            )}
-
-            {tab === "inbox" && (
-              <section className="space-y-8">
-                <div>
-                  <h1 className="font-serif text-[30px] leading-tight">Post inbox</h1>
-                  <p className="mt-3 max-w-[38ch] text-[14px] leading-relaxed text-muted">
-                    {inbox.length === 0
-                      ? "Nothing yet. Drafts appear here after an interview."
-                      : `${inbox.length} drafts. Your sentences, chosen and ordered, checked against the transcript before you saw them.`}
-                  </p>
-                </div>
-
-                {inbox.length > 1 && (
-                  <button
-                    onClick={rankDrafts}
-                    disabled={busy === "rank"}
-                    className="w-full rounded-[3px] border border-cream-border px-4 py-3 text-[13px] text-navy-soft transition-colors hover:border-muted disabled:opacity-50"
-                  >
-                    {busy === "rank" ? "Ranking with Prism" : "Rank with Prism"}
-                  </button>
-                )}
-
-                {inbox.map((d) => (
-                  <article key={d.id} className="border-t border-cream-border pt-5">
-                    <div className="flex items-baseline justify-between">
-                      <span className="label">
-                        {d.platform === "x" ? "x" : "linkedin"}
-                        <span className="ml-3 text-muted">{timeLabel(d.scheduled_for)}</span>
-                      </span>
-                      <span className="flex items-baseline gap-3">
-                        <span className={`label ${d.verify_status === "ok" ? "text-marigold" : "text-rust"}`}>
-                          {d.verify_status === "ok" ? "grounded" : d.verify_status}
-                        </span>
-                        <span className="num text-[11px] text-muted">{d.body.length}</span>
-                      </span>
-                    </div>
-
-                    <p className="mt-4 whitespace-pre-wrap text-[15px] leading-[1.75] text-navy-soft">{d.body}</p>
-
-                    {ranked[d.id] && (
-                      <p className="mt-3 text-[12px] text-muted">
-                        prism {Math.round(ranked[d.id].confidence * 100)}% · {ranked[d.id].summary}
-                      </p>
-                    )}
-
-                    <SourceMap sourceMapJson={d.source_map_json} labelFor={labelForSource} defaultOpen={d.id === inbox[0]?.id} />
-
-                    <div className="mt-4 flex flex-wrap items-center gap-4">
-                      <Action onClick={() => copyDraft(d.body)}>copy</Action>
-                      <Action onClick={() => translate(d)} disabled={busy === d.id}>roman hindi</Action>
-                      <Action onClick={() => listen(d)} disabled={busy === d.id}>listen</Action>
-                    </div>
-                  </article>
-                ))}
-
-                {cutList.length > 0 && (
-                  <div className="border-t border-cream-border pt-5">
-                    <p className="label">not used</p>
-                    <ul className="mt-3 space-y-2">
-                      {cutList.slice(0, 6).map((cut, index) => (
-                        <li key={index} className="border-l border-cream-border pl-3 text-[13px] leading-relaxed text-muted">
-                          {cut.text}
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-3 text-[12px] text-muted">In your words, not in the draft.</p>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {tab === "journal" && (
-              <section className="space-y-8">
-                <h1 className="font-serif text-[30px] leading-tight">Journal</h1>
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search your pages"
-                  className="w-full border-b border-cream-border bg-transparent pb-3 text-[15px] text-navy outline-none placeholder:text-muted focus:border-marigold"
-                />
-                {filtered.length === 0 ? (
-                  <div className="pt-2">
-                    <div className="empty-rule h-px w-24 bg-marigold" />
-                    <p className="mt-6 font-serif text-[22px]">Nothing written down yet</p>
-                    <p className="mt-2 max-w-[32ch] text-[14px] leading-relaxed text-muted">
-                      The first interview fills this page. Until then it stays empty on purpose.
-                    </p>
-                  </div>
-                ) : (
-                  <ul className="border-t border-cream-border">
-                    {filtered.map((i) => (
-                      <li key={i.id} className="border-b border-cream-border py-4">
-                        <p className="num text-[12px] text-muted">{timeLabel(i.scheduled_for)}</p>
-                        <p className="mt-2 line-clamp-3 text-[14px] leading-relaxed text-navy-soft">
-                          {i.notes_digest || "No page for this interview."}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="text-[12px] text-muted">Weekly recap is not built. Saying so beats faking a summary.</p>
-              </section>
-            )}
-        </motion.div>
-      </main>
+                </section>
+              )}
+            </motion.div>
+          </div>
+        </main>
+      </div>
 
       <AnimatePresence>
         {notice && (
@@ -992,11 +1293,12 @@ export function PostMateApp() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.16 }}
-            className="fixed bottom-24 left-1/2 z-30 w-[min(420px,90vw)] -translate-x-1/2 rounded-[3px] border border-cream-border bg-paper px-4 py-3"
+            className="fixed bottom-24 left-1/2 z-30 w-[min(420px,92vw)] -translate-x-1/2 lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"
           >
-            <div className="flex items-start justify-between gap-4">
-              <span className="text-[12px] leading-relaxed text-navy-soft">{notice}</span>
-              <button onClick={() => setNotice(null)} className="label shrink-0">
+            <div className="panel flex items-start gap-3 px-4 py-3" style={{ boxShadow: "var(--shadow)" }}>
+              <span className="mt-1.5 dot shrink-0 bg-marigold" />
+              <span className="flex-1 text-[12px] leading-relaxed text-navy-soft">{notice}</span>
+              <button onClick={() => setNotice(null)} className="label shrink-0 text-[9px] hover:text-navy-soft">
                 close
               </button>
             </div>
@@ -1004,23 +1306,19 @@ export function PostMateApp() {
         )}
       </AnimatePresence>
 
-      <nav className="fixed bottom-0 left-1/2 z-20 w-full max-w-[480px] -translate-x-1/2 border-t border-cream-border bg-cream/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-cream-border bg-cream/95 pb-[max(0.4rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <ul className="grid grid-cols-4">
-          {(
-            [
-              ["home", "home"],
-              ["interviews", "interviews"],
-              ["inbox", "inbox"],
-              ["journal", "journal"],
-            ] as Array<[Tab, string]>
-          ).map(([key, label]) => (
+          {NAV.map(({ key, label, icon: Icon }) => (
             <li key={key}>
               <button
                 onClick={() => setTab(key)}
-                className={`relative w-full py-4 transition-colors ${tab === key ? "text-marigold" : "text-muted hover:text-navy-soft"}`}
+                aria-current={tab === key ? "page" : undefined}
+                className={`flex w-full flex-col items-center gap-1 pb-1 pt-2.5 transition-colors ${
+                  tab === key ? "text-marigold" : "text-muted"
+                }`}
               >
-                {tab === key && <span className="absolute inset-x-4 top-0 h-px bg-marigold" />}
-                <span className="label !text-inherit">{label}</span>
+                <Icon size={17} strokeWidth={1.8} />
+                <span className="label text-[9px] text-inherit">{label.toLowerCase()}</span>
               </button>
             </li>
           ))}
@@ -1030,20 +1328,108 @@ export function PostMateApp() {
   );
 }
 
-function Row({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
+const NAV: Array<{ key: Tab; label: string; icon: LucideIcon }> = [
+  { key: "home", label: "Home", icon: House },
+  { key: "interviews", label: "Interviews", icon: MessagesSquare },
+  { key: "inbox", label: "Inbox", icon: InboxIcon },
+  { key: "journal", label: "Journal", icon: NotebookPen },
+];
+
+const CALL_STATE_TEXT: Record<"idle" | "listening" | "thinking" | "speaking", string> = {
+  idle: "idle",
+  listening: "listening",
+  thinking: "transcribing and thinking",
+  speaking: "speaking",
+};
+
+function statusChipClass(status: string): string {
+  if (status === "done" || status === "connected" || status === "simulated") return "chip-ok";
+  if (status === "failed" || status === "no_answer" || status === "busy") return "chip-bad";
+  if (status === "scheduled") return "chip-accent";
+  return "";
+}
+
+function PageHeader({
+  label,
+  title,
+  sub,
+  actions,
+}: {
+  label: string;
+  title: React.ReactNode;
+  sub?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
   return (
-    <div className="flex items-baseline justify-between border-t border-cream-border py-3 last:border-b">
-      <span className="label">{label}</span>
-      <span className={`num text-[13px] ${accent ? "text-marigold" : "text-navy-soft"}`}>{value}</span>
+    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-cream-border pb-5">
+      <div className="min-w-0">
+        <p className="label">{label}</p>
+        <h1 className="mt-2 font-serif text-[26px] leading-[1.15] tracking-[-0.015em] text-navy">{title}</h1>
+        {sub && <p className="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-muted">{sub}</p>}
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+function StatRow({
+  label,
+  value,
+  hint,
+  accent = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  hint?: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-cream-border px-4 py-3 last:border-b-0">
+      <span className="min-w-0">
+        <span className="label block text-[9px]">{label}</span>
+        {hint && <span className="mt-0.5 block truncate text-[11px] text-muted">{hint}</span>}
+      </span>
+      <span className={`flex items-baseline gap-1.5 ${accent ? "text-sage" : ""}`}>{value}</span>
     </div>
   );
 }
 
-function Action({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
+function ActionRow({
+  icon,
+  title,
+  hint,
+  onClick,
+  disabled,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
   return (
-    <button onClick={onClick} disabled={disabled} className="label transition-colors hover:text-marigold disabled:opacity-40">
-      {children}
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className="group flex w-full items-start gap-3 border-b border-cream-border px-4 py-3.5 text-left transition-colors last:border-b-0 hover:bg-cream-deep/60 disabled:opacity-50"
+    >
+      <span className="mt-0.5 text-muted transition-colors group-hover:text-marigold">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-medium text-navy">{title}</span>
+        <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted">{hint}</span>
+      </span>
+      <ChevronRight size={14} className="mt-1 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
     </button>
+  );
+}
+
+function EmptyPanel({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="panel px-5 py-7">
+      <div className="empty-rule h-px w-20 bg-marigold" />
+      <p className="mt-5 font-serif text-[20px] text-navy">{title}</p>
+      <p className="mt-2 max-w-[46ch] text-[13px] leading-relaxed text-muted">{body}</p>
+    </div>
   );
 }
 
@@ -1071,16 +1457,24 @@ function SourceMap({
   if (entries.length === 0) return null;
 
   return (
-    <div className="mt-4">
-      <button onClick={() => setOpen((v) => !v)} className="label transition-colors hover:text-marigold">
-        {open ? "hide source" : `source (${entries.length})`}
+    <div className="mt-3.5">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex items-center gap-1.5 text-[11px] text-muted transition-colors hover:text-navy-soft"
+      >
+        <Link2 size={12} />
+        {open ? "Hide source map" : `Source map · ${entries.length}`}
+        <ChevronRight size={12} className={`transition-transform ${open ? "rotate-90" : ""}`} />
       </button>
       {open && (
-        <ul className="mt-3 space-y-2 border-l border-cream-border pl-3">
+        <ul className="mt-2.5 space-y-1.5 border-l border-cream-border pl-3">
           {entries.map((entry, index) => (
-            <li key={index} className="text-[12px] leading-relaxed">
+            <li key={index} className="text-[11.5px] leading-relaxed">
               <span className="text-navy-soft">&ldquo;{entry.sentence.slice(0, 90)}&rdquo;</span>
-              <span className="text-muted"> — {entry.sourceIds.length ? entry.sourceIds.map(labelFor).join(", ") : "no source"}</span>
+              <span className="text-muted">
+                {" "}
+                — {entry.sourceIds.length ? entry.sourceIds.map(labelFor).join(", ") : "no source"}
+              </span>
             </li>
           ))}
         </ul>
