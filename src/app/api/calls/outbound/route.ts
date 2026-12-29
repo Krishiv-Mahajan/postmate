@@ -64,6 +64,16 @@ export async function POST(req: Request) {
         callTo,
       }).interview.id;
 
+    if (scheduled && when && process.env.POSTMATE_SCHEDULER_ARMED !== "true") {
+      return NextResponse.json(
+        {
+          error:
+            "Scheduling is off on this deployment: nothing would fire the call. Set POSTMATE_SCHEDULER_ARMED=true once the five-minute tick is installed, or call now.",
+        },
+        { status: 409 }
+      );
+    }
+
     if (scheduled && when) {
       const job = scheduleCallJob(getInterview(interviewId)!, when.toISOString());
       return NextResponse.json(

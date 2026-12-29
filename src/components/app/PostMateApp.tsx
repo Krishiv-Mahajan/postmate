@@ -44,6 +44,7 @@ interface Profile {
 
 interface Health {
   mode: "live" | "demo";
+  scheduler?: { armed: boolean; reason: string };
   storage?: "disk" | "ephemeral";
   durableStore?: "postgres" | "none";
   models: Record<string, string>;
@@ -104,6 +105,7 @@ export function PostMateApp() {
   const [callPhone, setCallPhone] = useState("+91 ");
   const [callAt, setCallAt] = useState("");
   const [dndAck, setDndAck] = useState(false);
+  const schedulerArmed = health?.scheduler?.armed === true;
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [ranked, setRanked] = useState<Record<string, { confidence: number; summary: string }>>({});
@@ -610,8 +612,15 @@ export function PostMateApp() {
                       type="datetime-local"
                       value={callAt}
                       onChange={(e) => setCallAt(e.target.value)}
-                      className="mt-2 w-full rounded-[3px] border border-cream-border bg-transparent px-3 py-3 text-[15px] text-navy outline-none focus:border-marigold"
+                      disabled={!schedulerArmed}
+                      className="mt-2 w-full rounded-[3px] border border-cream-border bg-transparent px-3 py-3 text-[15px] text-navy outline-none focus:border-marigold disabled:opacity-40"
                     />
+                    {!schedulerArmed && (
+                      <span className="mt-2 block text-[13px] leading-relaxed text-muted">
+                        Scheduling is off on this deployment: nothing would fire the call, so the time field is disabled
+                        rather than queueing something that never rings. Call now, or switch the tick on.
+                      </span>
+                    )}
                   </label>
 
                   <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-muted">
