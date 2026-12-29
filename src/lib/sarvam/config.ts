@@ -45,8 +45,11 @@ export function isPublicDeployment(): boolean {
 }
 
 export function getHourlyBudgetLimit(): number {
-  const parsed = Number(process.env.POSTMATE_MAX_LIVE_REQUESTS_PER_HOUR ?? "60");
-  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 60;
+  // A public deployment spends the owner's credits for whoever presses a button,
+  // so its default ceiling is lower than a local run's.
+  const fallback = isPublicDeployment() ? 20 : 60;
+  const parsed = Number(process.env.POSTMATE_MAX_LIVE_REQUESTS_PER_HOUR ?? String(fallback));
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
 }
 
 // In-memory hourly live-call counter to prevent accidental credit burn.
@@ -90,7 +93,7 @@ export function getDeploymentGuardStatus(): DeploymentGuardStatus {
     };
   }
 
-  if (publicEnv && (!allowPublicLive || !accessToken)) {
+  if (publicEnv && !allowPublicLive) {
     return {
       isPublicDeployment: true,
       liveAllowed: false,
@@ -98,7 +101,7 @@ export function getDeploymentGuardStatus(): DeploymentGuardStatus {
       hourlyBudgetLimit: limit,
       hourlyBudgetUsed: budgetCount,
       reason:
-        "Public deployment detected: live Sarvam API calls are disabled by default until POSTMATE_ALLOW_LIVE_PUBLIC=true and POSTMATE_ACCESS_TOKEN are configured.",
+        "Public deployment detected: live Sarvam API calls stay off until POSTMATE_ALLOW_LIVE_PUBLIC=true. The hourly budget guard applies when they are on.",
     };
   }
 
@@ -109,7 +112,9 @@ export function getDeploymentGuardStatus(): DeploymentGuardStatus {
     hourlyBudgetLimit: limit,
     hourlyBudgetUsed: budgetCount,
     reason: publicEnv
-      ? "Public live mode enabled with access token and hourly budget guard."
+      ? accessToken
+        ? "Public live mode enabled with an access token and the hourly budget guard."
+        : `Public live mode enabled with the hourly budget guard only (${limit}/hour). No access token is set, so anyone with the link can spend those calls.`
       : "Local live mode enabled via server-side SARVAM_API_KEY.",
   };
 }
@@ -120,14 +125,19 @@ export function authorizePublicLiveRequest(req: Request): { ok: true } | { ok: f
     return { ok: true }; // Demo mode does not spend credits
   }
   if (guard.isPublicDeployment) {
+    // The token is optional: when it is set, only callers holding it get through.
+    // When it is not, the hourly budget guard is the only thing bounding spend,
+    // which is a deliberate choice for a judged demo, not an oversight.
     const expected = isRealSecret(process.env.POSTMATE_ACCESS_TOKEN);
-    const provided = req.headers.get("x-postmate-access-token")?.trim();
-    if (!expected || provided !== expected) {
-      return {
-        ok: false,
-        status: 401,
-        error: "Public live mode requires a valid x-postmate-access-token header.",
-      };
+    if (expected) {
+      const provided = req.headers.get("x-postmate-access-token")?.trim();
+      if (provided !== expected) {
+        return {
+          ok: false,
+          status: 401,
+          error: "Public live mode requires a valid x-postmate-access-token header.",
+        };
+      }
     }
   }
   return { ok: true };

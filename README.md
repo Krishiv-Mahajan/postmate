@@ -117,6 +117,10 @@ Dialling needs the seven `VOICE_*` variables in `.env.example` and a public `PUB
 
 Protect `/api/scheduler/tick` with `SCHEDULER_TOKEN` and hit it every minute (Vercel cron on a paid plan, cron-job.org, or a Railway/Fly scheduled task). It claims due rows atomically; two ticks in a row still produce one call.
 
+### Live mode on a public host
+
+A hosted deployment runs in demo mode until one variable is set: `POSTMATE_ALLOW_LIVE_PUBLIC=true`, alongside `SARVAM_API_KEY`. The hourly cap (`POSTMATE_MAX_LIVE_REQUESTS_PER_HOUR`, default 20 on a public host, 60 locally) is what bounds spend, because anyone with the link can press the buttons. Set `POSTMATE_ACCESS_TOKEN` as well and every live request must carry an `x-postmate-access-token` header; leave it unset for a judged demo where the link is the only credential. `GET /api/health` states which of those is in force, and the reason string spells it out.
+
 ### Storage on a host without a disk
 
 The DB path is `POSTMATE_DB_PATH`, default `.data/postmate.db`. If that path cannot be created — Vercel's serverless root is read-only and reports it as `ENOENT` — the app falls back to `/tmp` on that host, keeps working, and says so: `/api/health` returns `storage: "ephemeral"` and the home screen states that entries reset when the server restarts. Any host with a real disk (Railway, Render, Fly with a volume, or your laptop) reports `storage: "disk"` and keeps everything.

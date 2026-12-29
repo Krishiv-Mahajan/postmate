@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  authorizePublicLiveRequest,
   extractSafeUploadMeta,
+  getDeploymentGuardStatus,
   getSarvamConfig,
   isLiveMode,
   sanitizeErrorMessage,
@@ -55,5 +57,65 @@ describe("extractSafeUploadMeta", () => {
       error: "File exceeds the 0 MB limit.",
     });
     expect(extractSafeUploadMeta(tiny, 1024)).toEqual({ ok: true });
+  });
+});
+
+describe("deployment guard on a public host", () => {
+  const saved = {
+    vercel: process.env.VERCEL,
+    allow: process.env.POSTMATE_ALLOW_LIVE_PUBLIC,
+    token: process.env.POSTMATE_ACCESS_TOKEN,
+    key: process.env.SARVAM_API_KEY,
+  };
+
+  const restore = () => {
+    for (const [name, value] of [
+      ["VERCEL", saved.vercel],
+      ["POSTMATE_ALLOW_LIVE_PUBLIC", saved.allow],
+      ["POSTMATE_ACCESS_TOKEN", saved.token],
+      ["SARVAM_API_KEY", saved.key],
+    ] as const) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  };
+
+  it("keeps live off on a public host until the allow flag is set", () => {
+    process.env.VERCEL = "1";
+    process.env.SARVAM_API_KEY = "sk_test_synthetic_non_real_123456";
+    delete process.env.POSTMATE_ALLOW_LIVE_PUBLIC;
+    expect(getDeploymentGuardStatus().liveAllowed).toBe(false);
+    expect(getDeploymentGuardStatus().isPublicDeployment).toBe(true);
+    restore();
+  });
+
+  it("allows live on a public host with the allow flag and no access token, under the hourly cap", () => {
+    process.env.VERCEL = "1";
+    process.env.SARVAM_API_KEY = "sk_test_synthetic_non_real_123456";
+    process.env.POSTMATE_ALLOW_LIVE_PUBLIC = "true";
+    delete process.env.POSTMATE_ACCESS_TOKEN;
+    delete process.env.POSTMATE_MAX_LIVE_REQUESTS_PER_HOUR;
+    const guard = getDeploymentGuardStatus();
+    expect(guard.liveAllowed).toBe(true);
+    expect(guard.hourlyBudgetLimit).toBe(20);
+
+    const req = new Request("http://localhost/api/generate", { method: "POST" });
+    expect(authorizePublicLiveRequest(req).ok).toBe(true);
+    restore();
+  });
+
+  it("requires the header when an access token is configured", () => {
+    process.env.VERCEL = "1";
+    process.env.SARVAM_API_KEY = "sk_test_synthetic_non_real_123456";
+    process.env.POSTMATE_ALLOW_LIVE_PUBLIC = "true";
+    process.env.POSTMATE_ACCESS_TOKEN = "token_abc_123456";
+    const bare = new Request("http://localhost/api/generate", { method: "POST" });
+    expect(authorizePublicLiveRequest(bare).ok).toBe(false);
+    const withHeader = new Request("http://localhost/api/generate", {
+      method: "POST",
+      headers: { "x-postmate-access-token": "token_abc_123456" },
+    });
+    expect(authorizePublicLiveRequest(withHeader).ok).toBe(true);
+    restore();
   });
 });
