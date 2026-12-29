@@ -810,7 +810,7 @@ export function PostMateStudio() {
                 </span>
             </div>
 
-            <h2 className="mt-3 font-serif text-2xl font-semibold leading-snug text-navy sm:text-3xl">
+            <h2 className="mt-2 text-[19px] font-semibold leading-[1.3] tracking-[-0.015em] text-navy">
               {schedule.optInConfirmed
                   ? `Scheduled for ${schedule.callTime} (${schedule.timezone})`
                   : "An AI interviewer that calls you. Not another blank form."}
@@ -990,7 +990,7 @@ export function PostMateStudio() {
 
           {/* Call History */}
             <section className="studio-card rounded-3xl p-5 sm:p-6">
-            <h3 className="font-serif text-lg font-semibold text-navy">Recent Call Log</h3>
+            <h3 className="text-[14px] font-medium text-navy">Recent Call Log</h3>
             {callHistory.length === 0 ? (
                 <p className="mt-2 text-xs text-muted">
                 No calls recorded yet. Run a simulated evening call above to inspect the full transcript and generated drafts.
@@ -1045,7 +1045,7 @@ export function PostMateStudio() {
           <section className="studio-card rounded-3xl p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-serif text-xl font-semibold text-navy">
+              <h2 className="text-[14px] font-medium text-navy">
                 Two-Way Evening Interview
                 </h2>
               <p className="text-xs text-muted">
@@ -1169,7 +1169,7 @@ export function PostMateStudio() {
           {drafts.length === 0 ? (
               <section className="studio-card rounded-3xl p-8 text-center">
               <Sparkles className="mx-auto h-7 w-7 text-navy-soft" />
-              <h2 className="mt-3 font-serif text-xl font-semibold text-navy">
+              <h2 className="mt-2 text-[14px] font-medium text-navy">
                 Your Post Inbox is empty
                 </h2>
               <p className="mt-1 text-xs text-muted">
