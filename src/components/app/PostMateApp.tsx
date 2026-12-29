@@ -657,7 +657,7 @@ export function PostMateApp() {
                   <button
                     onClick={placeCall}
                     disabled={busy === "call" || !voice?.configured}
-                    className="w-full rounded-[3px] bg-navy px-4 py-3.5 text-[15px] font-semibold text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:opacity-40"
+                    className="w-full rounded-[3px] bg-navy px-4 py-3.5 text-[15px] font-semibold text-[#0b0c0e] transition-opacity hover:opacity-90 disabled:bg-cream-deep disabled:text-navy-soft"
                   >
                     {busy === "call"
                       ? callAt
