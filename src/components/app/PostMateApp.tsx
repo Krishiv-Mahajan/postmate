@@ -18,6 +18,7 @@ import {
   MessagesSquare,
   NotebookPen,
   PenLine,
+  Phone,
   PhoneOff,
   Play,
   Search,
@@ -132,6 +133,9 @@ export function PostMateApp() {
   const [callTurns, setCallTurns] = useState<Array<{ role: "agent" | "user"; text: string }>>([]);
   const [callState, setCallState] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
   const [micError, setMicError] = useState<string | null>(null);
+  const [phone, setPhone] = useState("");
+  const [scheduleOn, setScheduleOn] = useState(false);
+  const [scheduleAt, setScheduleAt] = useState("");
   const [checkText, setCheckText] = useState("");
   const [checkResult, setCheckResult] = useState<{
     ok: boolean;
@@ -194,6 +198,41 @@ export function PostMateApp() {
       const body = selected?.status === "scheduled" ? { optInConfirmed: true, interviewId: selected.id } : { optInConfirmed: true };
       const res = await postJson<{ mode: string; note?: string; error?: string; interviewId?: string }>("/api/calls/outbound", body);
       setNotice(res.mode === "live" ? "Dialling. The transcript lands here when the call ends." : res.note ?? res.error ?? "No call was placed.");
+      await load();
+      if (res.interviewId) setSelectedId(res.interviewId);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Call failed.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // A typed number is the whole entry point: no account, no app install. The
+  // time field only exists when scheduling is armed, so the default screen asks
+  // for one thing.
+  const placeCall = async () => {
+    const number = phone.trim() || profile?.phone_e164 || "";
+    if (number.replace(/\D/g, "").length < 8) {
+      setNotice("That number looks short. Add the country code.");
+      return;
+    }
+    setBusy("outbound");
+    setNotice(null);
+    try {
+      const scheduledFor = scheduleOn && scheduleAt ? new Date(scheduleAt).toISOString() : undefined;
+      const res = await postJson<{ mode: string; note?: string; error?: string; interviewId?: string }>(
+        "/api/calls/outbound",
+        { optInConfirmed: true, phoneE164: number, scheduledFor }
+      );
+      setNotice(
+        res.error
+          ? res.error
+          : res.mode === "live"
+            ? scheduledFor
+              ? `Scheduled. The agent dials ${number} at the time you picked.`
+              : `Dialling ${number}. The transcript lands here when the call ends.`
+            : (res.note ?? "Telephony is not configured on this server, so no call was placed.")
+      );
       await load();
       if (res.interviewId) setSelectedId(res.interviewId);
     } catch (err) {
@@ -535,13 +574,15 @@ export function PostMateApp() {
   );
 
   return (
-    <div className="relative lg:grid lg:min-h-dvh lg:grid-cols-[252px_minmax(0,1fr)]">
+    <div className="relative lg:grid lg:min-h-dvh lg:grid-cols-[216px_minmax(0,1fr)]">
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
-        <ShapeGrid shape="dot" cellSize={30} lineWidth={1} lineColor="#dcd5c5" hoverColor="#9c5f16" hoverFillColor="#efe8d8" fillOpacity={0.05} direction="none" speed={0} glow={0} />
+        {tab === "home" && (
+          <ShapeGrid shape="dot" cellSize={32} lineWidth={1} lineColor="#ececec" hoverColor="#dcdcdc" hoverFillColor="#f6f6f6" fillOpacity={0.06} direction="none" speed={0} glow={0} />
+        )}
       </div>
       {/* Desktop rail. The mobile app keeps the bottom tabs; on a laptop the
           same four places are always visible instead of hidden behind a bar. */}
-      <div className="relative z-10 hidden border-r border-cream-border bg-[#efece4] lg:block">
+      <div className="relative z-10 hidden border-r border-cream-border bg-white lg:block">
       <aside className="px-3 py-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
         <div className="flex items-center gap-2.5 px-2 py-2">
           <span className="grid h-7 w-7 place-items-center rounded-[2px] bg-navy text-[12px] font-semibold text-[#f7f5f0]">
@@ -559,11 +600,11 @@ export function PostMateApp() {
               key={key}
               onClick={() => setTab(key)}
               aria-current={tab === key ? "page" : undefined}
-              className={`flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[13px] transition-colors ${
-                tab === key ? "bg-cream-deep text-navy" : "text-navy-soft hover:bg-cream-deep/60 hover:text-navy"
+              className={`flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-[13px] transition-colors ${
+                tab === key ? "bg-cream-deep font-medium text-navy" : "text-navy-soft hover:bg-cream-deep/60 hover:text-navy"
               }`}
             >
-              <Icon size={15} strokeWidth={1.8} className={tab === key ? "text-marigold" : "text-muted"} />
+              <Icon size={14} strokeWidth={1.7} className={tab === key ? "text-navy" : "text-muted"} />
               <span className="flex-1 text-left">{label}</span>
               {key === "inbox" && inboxSummary.waiting > 0 && (
                 <span className="num text-[11px] text-muted">{inboxSummary.waiting}</span>
@@ -586,7 +627,22 @@ export function PostMateApp() {
       </div>
 
       <div className="relative z-10 flex min-h-dvh min-w-0 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-cream-border bg-cream/85 px-5 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 hidden items-center justify-between border-b border-cream-border bg-white px-6 py-2.5 lg:flex">
+          <span className="flex items-center gap-2">
+            <span className="label">{NAV.find((n) => n.key === tab)?.label ?? "Home"}</span>
+            <span className="text-[11px] text-muted">
+              {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+            </span>
+          </span>
+          <span className="flex items-center gap-4">
+            <span className="flex items-center gap-1.5">
+              <span className={`dot ${health?.mode === "live" ? "live-dot bg-marigold" : "bg-muted"}`} />
+              <span className="label">{health?.mode === "live" ? "live" : "demo"}</span>
+            </span>
+          </span>
+        </header>
+
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-cream-border bg-white px-5 py-2.5 lg:hidden">
           <span className="flex items-center gap-2">
             <span className="grid h-6 w-6 place-items-center rounded-[2px] bg-navy text-[11px] font-semibold text-[#f7f5f0]">
               P
@@ -600,8 +656,8 @@ export function PostMateApp() {
           </span>
         </header>
 
-        <main className="min-w-0 flex-1 px-5 pb-28 pt-6 lg:px-10 lg:pb-16 lg:pt-9">
-          <div className="mx-auto w-full max-w-[920px]">
+        <main className="min-w-0 flex-1 px-5 pb-28 pt-5 lg:px-7 lg:pb-16 lg:pt-6">
+          <div className="mx-auto w-full max-w-[980px]">
             <motion.div
               key={tab}
               initial={{ opacity: 0, y: 6 }}
@@ -625,7 +681,7 @@ export function PostMateApp() {
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
                           <p className="label">Next scheduled call</p>
-                          <p className="mt-2 font-serif text-[30px] leading-none tracking-[-0.01em] text-navy">
+                          <p className="mt-2 font-mono text-[30px] leading-none tracking-[-0.02em] text-navy">
                             {scheduled ? clockLabel(scheduled.scheduled_for) : "—"}
                           </p>
                           <p className="mt-2 text-[12.5px] text-muted">
@@ -640,24 +696,20 @@ export function PostMateApp() {
                       </div>
 
                       <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                        <button
-                          onClick={voice?.configured ? callNow : startBrowserCall}
-                          disabled={busy === "call"}
-                          className="btn btn-primary flex-1"
-                        >
-                          <Mic size={15} />
-                          {busy === "call" ? "Dialling" : voice?.configured ? "Call me now" : "Start a call in this browser"}
+                        <button onClick={() => setTab("call")} className="btn btn-primary flex-1">
+                          <Phone size={14} />
+                          Place a call
                         </button>
-                        <button onClick={scheduleTonight} disabled={busy === "schedule"} className="btn">
+                        <button onClick={() => setTab("call")} className="btn">
                           <CalendarClock size={14} />
-                          {busy === "schedule" ? "Scheduling" : "Schedule tonight"}
+                          Schedule one
                         </button>
                       </div>
 
                       <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
                         {voice?.configured
-                          ? "The agent rings your number at that time, in Hinglish, one question at a time."
-                          : "Speak into your microphone. Sarvam transcribes you, the agent answers out loud, and the transcript becomes the source for your drafts. No phone number involved."}
+                          ? "Type a number and the agent rings it, in Hinglish, one question at a time."
+                          : "Type a number and the agent rings it. This server has no telephony credentials, so it says so instead of pretending. The browser call on the Call screen still works."}
                       </p>
                     </div>
 
@@ -730,7 +782,7 @@ export function PostMateApp() {
                       </div>
                       {health?.storage === "ephemeral" && (
                         <div className="flex gap-3 border-b border-cream-border px-4 py-3 last:border-b-0">
-                          <span className="mt-1.5 dot bg-marigold" />
+                          <span className="mt-1.5 dot bg-navy" />
                           <p className="text-[12.5px] leading-relaxed text-muted">
                             {health?.durableStore === "postgres"
                               ? "Interviews and drafts are saved to a Postgres store and survive a server restart. Only this host's working copy on temporary disk does not."
@@ -791,7 +843,7 @@ export function PostMateApp() {
                                 onClick={() => setSelectedId(i.id)}
                                 className={`flex w-full items-center justify-between gap-3 border-l-2 px-3.5 py-3 text-left transition-colors ${
                                   selectedId === i.id
-                                    ? "border-l-marigold bg-cream-deep"
+                                    ? "border-l-navy bg-cream-deep"
                                     : "border-l-transparent hover:bg-cream-deep/60"
                                 }`}
                               >
@@ -842,7 +894,7 @@ export function PostMateApp() {
                                     >
                                       <span
                                         className={`label pt-0.5 text-[9px] ${
-                                          turn.role === "user" ? "text-marigold" : ""
+                                          turn.role === "user" ? "text-navy" : ""
                                         }`}
                                       >
                                         {turn.role === "user" ? "you" : "agent"}
@@ -1005,9 +1057,9 @@ export function PostMateApp() {
               {tab === "call" && (
                 <section className="space-y-4">
                   <PageHeader
-                    label="Voice"
-                    title="Say it out loud."
-                    sub="Your microphone, Sarvam's ears, and the agent answering in its own voice. Nothing here is a recording of a phone call, and nothing is scripted."
+                    label="Call"
+                    title="Give the agent a number."
+                    sub="It dials, asks about your day, and writes the drafts from what you said. No account, no app."
                     actions={
                       <button onClick={() => setTab("home")} className="btn btn-quiet">
                         <ArrowLeft size={14} /> Home
@@ -1015,10 +1067,71 @@ export function PostMateApp() {
                     }
                   />
 
+                  <div className="panel overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-cream-border px-3.5 py-2">
+                      <span className="label">Outbound call</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className={`dot ${health?.mode === "live" ? "live-dot bg-marigold" : "bg-muted"}`} />
+                        <span className="label">{voice?.configured ? "telephony armed" : "telephony not configured"}</span>
+                      </span>
+                    </div>
+                    <div className="px-3.5 py-3.5">
+                      <label htmlFor="phone" className="label">
+                        Phone number
+                      </label>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <input
+                          id="phone"
+                          value={phone}
+                          onChange={(event) => setPhone(event.target.value)}
+                          inputMode="tel"
+                          autoComplete="tel"
+                          placeholder={profile?.phone_e164 || "+91 "}
+                          className="field num max-w-[240px] flex-1"
+                        />
+                        <button
+                          onClick={() => setScheduleOn((value) => !value)}
+                          aria-pressed={scheduleOn}
+                          className={`btn ${scheduleOn ? "btn-primary" : ""}`}
+                        >
+                          <CalendarClock size={13} />
+                          {scheduleOn ? "Scheduled" : "Schedule for later"}
+                        </button>
+                      </div>
+
+                      {scheduleOn && (
+                        <div className="mt-3 max-w-[240px]">
+                          <label htmlFor="when" className="label">
+                            Time
+                          </label>
+                          <input
+                            id="when"
+                            type="datetime-local"
+                            value={scheduleAt}
+                            onChange={(event) => setScheduleAt(event.target.value)}
+                            className="field num mt-1.5"
+                          />
+                        </div>
+                      )}
+
+                      <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                        <button onClick={placeCall} disabled={busy === "outbound"} className="btn btn-primary">
+                          <Mic size={13} />
+                          {busy === "outbound" ? "Working" : scheduleOn ? "Schedule the call" : "Call this number"}
+                        </button>
+                        <span className="text-[11.5px] text-muted">
+                          {voice?.configured
+                            ? "The number is dialled once. Nothing is stored beyond the transcript."
+                            : "This server has no voice credentials, so the call is reported honestly instead of faked."}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
                     <div className="panel flex flex-col px-5 py-6">
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="label">Microphone</p>
+                        <p className="label">In the browser</p>
                         <span className="flex items-center gap-2">
                           <span
                             className={`dot ${
@@ -1032,7 +1145,7 @@ export function PostMateApp() {
                           <span className="label">{CALL_STATE_TEXT[callState]}</span>
                         </span>
                       </div>
-                      <p className="mt-3 font-serif text-[26px] leading-tight text-navy">
+                      <p className="mt-3 text-[22px] font-semibold leading-tight tracking-[-0.01em] text-navy">
                         {CALL_STATE_WORD[callState]}
                       </p>
                       <p className="mt-2 max-w-[34ch] text-[12.5px] leading-relaxed text-muted">
@@ -1098,7 +1211,7 @@ export function PostMateApp() {
                               className="grid grid-cols-[46px_minmax(0,1fr)] gap-3 border-b border-cream-border px-4 py-3 last:border-b-0"
                             >
                               <span
-                                className={`label pt-0.5 text-[9px] ${turn.role === "user" ? "text-marigold" : ""}`}
+                                className={`label pt-0.5 text-[9px] ${turn.role === "user" ? "text-navy" : ""}`}
                               >
                                 {turn.role === "user" ? "you" : "agent"}
                               </span>
@@ -1140,8 +1253,8 @@ export function PostMateApp() {
 
                   {inbox.length === 0 ? (
                     <div className="panel flex flex-col items-start gap-3 px-5 py-7">
-                      <div className="empty-rule h-px w-24 bg-marigold" />
-                      <p className="mt-2 font-serif text-[20px] text-navy">The inbox is empty</p>
+                      <div className="empty-rule h-px w-24 bg-navy" />
+                      <p className="mt-4 text-[14px] font-medium text-navy">The inbox is empty</p>
                       <p className="max-w-[46ch] text-[13px] leading-relaxed text-muted">
                         A worked example fills it in one click: a real transcript, a real page, and the drafts the
                         pipeline wrote from them.
@@ -1168,13 +1281,13 @@ export function PostMateApp() {
                             </div>
                           </div>
 
-                          <p className="mt-4 whitespace-pre-wrap font-serif text-[15.5px] leading-[1.7] text-navy-soft">
+                          <p className="mt-3 whitespace-pre-wrap text-[13.5px] leading-[1.65] text-navy-soft">
                             {d.body}
                           </p>
 
                           {ranked[d.id] && (
                             <p className="mt-3 flex items-center gap-2 text-[11.5px] text-muted">
-                              <span className="dot bg-marigold" />
+                              <span className="dot bg-navy" />
                               prism {Math.round(ranked[d.id].confidence * 100)}% · {ranked[d.id].summary}
                             </p>
                           )}
@@ -1247,8 +1360,8 @@ export function PostMateApp() {
                     </div>
                     {filtered.length === 0 ? (
                       <div className="px-5 py-8">
-                        <div className="empty-rule h-px w-24 bg-marigold" />
-                        <p className="mt-5 font-serif text-[20px] text-navy">Nothing written down yet</p>
+                        <div className="empty-rule h-px w-24 bg-navy" />
+                        <p className="mt-4 text-[14px] font-medium text-navy">Nothing written down yet</p>
                         <p className="mt-2 max-w-[40ch] text-[13px] leading-relaxed text-muted">
                           The first interview fills this page. Until then it stays empty on purpose.
                         </p>
@@ -1300,7 +1413,7 @@ export function PostMateApp() {
             className="fixed bottom-24 left-1/2 z-30 w-[min(420px,92vw)] -translate-x-1/2 lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"
           >
             <div className="panel flex items-start gap-3 bg-paper px-4 py-3">
-              <span className="mt-1.5 dot shrink-0 bg-marigold" />
+              <span className="mt-1.5 dot shrink-0 bg-navy" />
               <span className="flex-1 text-[12px] leading-relaxed text-navy-soft">{notice}</span>
               <button onClick={() => setNotice(null)} className="label shrink-0 text-[9px] hover:text-navy-soft">
                 close
@@ -1311,14 +1424,14 @@ export function PostMateApp() {
       </AnimatePresence>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-cream-border bg-cream/95 pb-[max(0.4rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
-        <ul className="grid grid-cols-4">
+        <ul className="grid grid-cols-5">
           {NAV.map(({ key, label, icon: Icon }) => (
             <li key={key}>
               <button
                 onClick={() => setTab(key)}
                 aria-current={tab === key ? "page" : undefined}
                 className={`flex w-full flex-col items-center gap-1 pb-1 pt-2.5 transition-colors ${
-                  tab === key ? "text-marigold" : "text-muted"
+                  tab === key ? "text-navy" : "text-muted"
                 }`}
               >
                 <Icon size={17} strokeWidth={1.8} />
@@ -1337,6 +1450,7 @@ const NAV: Array<{ key: Tab; label: string; icon: LucideIcon }> = [
   { key: "interviews", label: "Interviews", icon: MessagesSquare },
   { key: "inbox", label: "Inbox", icon: InboxIcon },
   { key: "journal", label: "Journal", icon: NotebookPen },
+  { key: "call", label: "Call", icon: Phone },
 ];
 
 const CALL_STATE_WORD: Record<"idle" | "listening" | "thinking" | "speaking", string> = {
@@ -1372,11 +1486,11 @@ function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-cream-border pb-5">
+    <header className="flex flex-wrap items-end justify-between gap-3 border-b border-cream-border pb-4">
       <div className="min-w-0">
         <p className="label">{label}</p>
-        <h1 className="mt-2 font-serif text-[26px] leading-[1.15] tracking-[-0.015em] text-navy">{title}</h1>
-        {sub && <p className="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-muted">{sub}</p>}
+        <h1 className="mt-1.5 text-[19px] font-semibold leading-[1.25] tracking-[-0.015em] text-navy">{title}</h1>
+        {sub && <p className="mt-1.5 max-w-[68ch] text-[12.5px] leading-[1.6] text-muted">{sub}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
@@ -1395,7 +1509,7 @@ function StatRow({
   accent?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-cream-border px-4 py-3 last:border-b-0">
+    <div className="flex items-baseline justify-between gap-3 border-b border-cream-border px-3.5 py-2.5 last:border-b-0">
       <span className="min-w-0">
         <span className="label block text-[9px]">{label}</span>
         {hint && <span className="mt-0.5 block truncate text-[11px] text-muted">{hint}</span>}
@@ -1422,9 +1536,9 @@ function ActionRow({
     <button
       onClick={onClick}
       disabled={disabled}
-      className="group flex w-full items-start gap-3 border-b border-cream-border px-4 py-3.5 text-left transition-colors last:border-b-0 hover:bg-cream-deep/60 disabled:opacity-50"
+      className="group flex w-full items-start gap-3 border-b border-cream-border px-3.5 py-3 text-left transition-colors last:border-b-0 hover:bg-cream-deep/70 disabled:opacity-50"
     >
-      <span className="mt-0.5 text-muted transition-colors group-hover:text-marigold">{icon}</span>
+      <span className="mt-0.5 text-muted transition-colors group-hover:text-navy">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-medium text-navy">{title}</span>
         <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted">{hint}</span>
@@ -1437,8 +1551,8 @@ function ActionRow({
 function EmptyPanel({ title, body }: { title: string; body: string }) {
   return (
     <div className="panel px-5 py-7">
-      <div className="empty-rule h-px w-20 bg-marigold" />
-      <p className="mt-5 font-serif text-[20px] text-navy">{title}</p>
+      <div className="empty-rule h-px w-16 bg-navy" />
+      <p className="mt-4 text-[14px] font-medium text-navy">{title}</p>
       <p className="mt-2 max-w-[46ch] text-[13px] leading-relaxed text-muted">{body}</p>
     </div>
   );
