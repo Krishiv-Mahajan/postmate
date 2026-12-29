@@ -27,7 +27,7 @@ import {
 import { openingQuestion } from "@/lib/voice/interviewer";
 import { groundedRatio, summarizeInbox } from "@/lib/inbox";
 import CountUp from "@/components/reactbits/CountUp";
-import SignalOrb from "@/components/reactbits/SignalOrb";
+import ShapeGrid from "@/components/reactbits/ShapeGrid";
 import StatusMark from "@/components/reactbits/StatusMark";
 
 type Tab = "home" | "interviews" | "inbox" | "journal" | "call";
@@ -535,13 +535,16 @@ export function PostMateApp() {
   );
 
   return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[252px_minmax(0,1fr)]">
+    <div className="relative lg:grid lg:min-h-dvh lg:grid-cols-[252px_minmax(0,1fr)]">
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
+        <ShapeGrid shape="dot" cellSize={30} lineWidth={1} lineColor="#dcd5c5" hoverColor="#9c5f16" hoverFillColor="#efe8d8" fillOpacity={0.05} direction="none" speed={0} glow={0} />
+      </div>
       {/* Desktop rail. The mobile app keeps the bottom tabs; on a laptop the
           same four places are always visible instead of hidden behind a bar. */}
-      <div className="hidden border-r border-cream-border bg-paper/60 lg:block">
+      <div className="relative z-10 hidden border-r border-cream-border bg-[#efece4] lg:block">
       <aside className="px-3 py-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
         <div className="flex items-center gap-2.5 px-2 py-2">
-          <span className="grid h-7 w-7 place-items-center rounded-[7px] bg-marigold text-[13px] font-semibold text-[#08090b]">
+          <span className="grid h-7 w-7 place-items-center rounded-[2px] bg-navy text-[12px] font-semibold text-[#f7f5f0]">
             P
           </span>
           <span className="flex min-w-0 flex-col leading-none">
@@ -582,10 +585,10 @@ export function PostMateApp() {
       </aside>
       </div>
 
-      <div className="flex min-h-dvh min-w-0 flex-col">
+      <div className="relative z-10 flex min-h-dvh min-w-0 flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-cream-border bg-cream/85 px-5 py-3 backdrop-blur lg:hidden">
           <span className="flex items-center gap-2">
-            <span className="grid h-6 w-6 place-items-center rounded-[6px] bg-marigold text-[11px] font-semibold text-[#08090b]">
+            <span className="grid h-6 w-6 place-items-center rounded-[2px] bg-navy text-[11px] font-semibold text-[#f7f5f0]">
               P
             </span>
             <span className="text-[13px] font-semibold tracking-[-0.01em] text-navy">PostMate</span>
@@ -1013,28 +1016,29 @@ export function PostMateApp() {
                   />
 
                   <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-                    <div className="panel flex flex-col items-center px-6 py-7">
-                      <SignalOrb
-                        state={callState}
-                        size={148}
-                        color="#d8a25a"
-                        highlight="#ffe9c6"
-                        onClick={toggleMic}
-                        ariaLabel={
-                          callState === "listening" ? "Stop and send this turn" : "Start a call in this browser"
-                        }
-                      />
-                      <p className="mt-6 flex items-center gap-2">
-                        <span
-                          className={`dot ${
-                            callState === "listening"
-                              ? "live-dot bg-rust"
-                              : callState === "idle"
-                                ? "bg-muted"
-                                : "live-dot bg-marigold"
-                          }`}
-                        />
-                        <span className="label">{CALL_STATE_TEXT[callState]}</span>
+                    <div className="panel flex flex-col px-5 py-6">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="label">Microphone</p>
+                        <span className="flex items-center gap-2">
+                          <span
+                            className={`dot ${
+                              callState === "listening"
+                                ? "live-dot bg-rust"
+                                : callState === "idle"
+                                  ? "bg-muted"
+                                  : "live-dot bg-marigold"
+                            }`}
+                          />
+                          <span className="label">{CALL_STATE_TEXT[callState]}</span>
+                        </span>
+                      </div>
+                      <p className="mt-3 font-serif text-[26px] leading-tight text-navy">
+                        {CALL_STATE_WORD[callState]}
+                      </p>
+                      <p className="mt-2 max-w-[34ch] text-[12.5px] leading-relaxed text-muted">
+                        {callState === "listening"
+                          ? "Speak, then press the button again. Sarvam transcribes it, and the agent answers out loud."
+                          : "Nothing is recorded until you press. The microphone is closed the rest of the time."}
                       </p>
                       <button
                         onClick={toggleMic}
@@ -1295,7 +1299,7 @@ export function PostMateApp() {
             transition={{ duration: 0.16 }}
             className="fixed bottom-24 left-1/2 z-30 w-[min(420px,92vw)] -translate-x-1/2 lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"
           >
-            <div className="panel flex items-start gap-3 px-4 py-3" style={{ boxShadow: "var(--shadow)" }}>
+            <div className="panel flex items-start gap-3 bg-paper px-4 py-3">
               <span className="mt-1.5 dot shrink-0 bg-marigold" />
               <span className="flex-1 text-[12px] leading-relaxed text-navy-soft">{notice}</span>
               <button onClick={() => setNotice(null)} className="label shrink-0 text-[9px] hover:text-navy-soft">
@@ -1334,6 +1338,13 @@ const NAV: Array<{ key: Tab; label: string; icon: LucideIcon }> = [
   { key: "inbox", label: "Inbox", icon: InboxIcon },
   { key: "journal", label: "Journal", icon: NotebookPen },
 ];
+
+const CALL_STATE_WORD: Record<"idle" | "listening" | "thinking" | "speaking", string> = {
+  idle: "Ready when you are.",
+  listening: "Listening.",
+  thinking: "Thinking.",
+  speaking: "Speaking.",
+};
 
 const CALL_STATE_TEXT: Record<"idle" | "listening" | "thinking" | "speaking", string> = {
   idle: "idle",

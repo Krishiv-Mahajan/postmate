@@ -1,41 +1,42 @@
 @import "tailwindcss";
 
 /*
-  PostMate — dark editorial, second pass.
+  PostMate — ink on paper.
 
-  Near-black paper, warm off-white ink, one accent (ochre) that only marks the
-  live state, the primary action and the grounded verdict. No gradients as
-  decoration, no glass, no glow. Hierarchy comes from type size, weight and
-  hairline rules rather than from cards; panels are used to group a task, not to
-  decorate it.
+  Warm paper, near-black ink, hairline rules, square corners. No gradients, no
+  glass, no glow, no filled cards: a panel is a rule around a group of things,
+  not a tile. One accent (ochre) marks only what carries meaning — the live
+  state, the selected item, the grounded verdict. The primary action is ink on
+  paper, because a product that shouts in colour reads as a template.
 
-  Token names are kept from the first pass (cream/paper/navy/marigold) so
-  /studio, which is built on them, inherits the same palette without a rewrite.
+  A React Bits dot grid sits behind the shell at very low contrast: graph paper,
+  not a hero effect.
+
+  Token names (cream/paper/navy/marigold) are kept from the first build so
+  /studio inherits the palette without a rewrite.
 */
 
 :root {
-  --cream: #08090b;          /* page */
-  --paper: #0e1013;          /* panel */
-  --cream-deep: #14171c;     /* raised / hover */
-  --cream-border: #1e2127;   /* hairline */
-  --line-strong: #2b2f36;
+  --cream: #f5f3ee;          /* page */
+  --paper: #fbfaf7;          /* inputs, raised text blocks */
+  --cream-deep: #ece8df;     /* hover, quiet fill */
+  --cream-border: #dbd5c8;   /* hairline */
+  --line-strong: #b5ad9c;    /* stronger rule, focus */
 
-  --navy: #eceef1;           /* primary ink */
-  --navy-soft: #b9bec6;      /* secondary ink */
-  --muted: #7b828c;          /* tertiary ink */
+  --navy: #15161a;           /* ink */
+  --navy-soft: #3f434b;      /* secondary ink */
+  --muted: #7a7d84;          /* tertiary ink */
 
-  --marigold: #d8a25a;
-  --marigold-deep: #eac38f;
-  --marigold-tint: #1d1811;
+  --marigold: #9c5f16;       /* accent that survives on paper */
+  --marigold-deep: #7d4b10;
+  --marigold-tint: #f3e8d6;
 
-  --sage: #7fb894;
-  --sage-tint: #101d16;
-  --rust: #d97066;
-  --rust-tint: #1f1210;
+  --sage: #2c6a4b;
+  --sage-tint: #e4ede5;
+  --rust: #9c3a2c;
+  --rust-tint: #f5e4df;
 
-  --radius: 12px;
-  --radius-sm: 8px;
-  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 12px 32px -24px rgba(0, 0, 0, 0.9);
+  --radius: 2px;
 }
 
 @theme inline {
@@ -74,23 +75,23 @@ body {
 }
 
 ::selection {
-  background: var(--marigold);
-  color: #08090b;
+  background: #e8d9b8;
+  color: var(--navy);
 }
 
 *:focus-visible {
-  outline: 2px solid var(--marigold);
+  outline: 1.5px solid var(--line-strong);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 @layer components {
-  /* A label is a label: small, mono, tracked, quiet. Used for every field name,
-     status and count so the eye can skip them and land on the prose. */
+  /* A label is a label: small, sans, tracked, quiet. Mono is reserved for
+     numbers, times and ids, so the eye can tell a machine fact from a name. */
   .label {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.14em;
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
     color: var(--muted);
   }
@@ -98,18 +99,22 @@ body {
   .num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+    font-size: 0.95em;
   }
 
   .hairline {
     border-color: var(--cream-border);
   }
 
-  /* ---- surfaces ------------------------------------------------------- */
+  /* ---- surfaces ----------------------------------------------------- */
 
+  /* A panel is a rule around a group. The fill is the paper's own colour a
+     shade lighter, so the grid stops at the edge and the words sit on clean
+     paper: no shadow, no tile. */
   .panel {
-    background: var(--paper);
     border: 1px solid var(--cream-border);
     border-radius: var(--radius);
+    background: var(--paper);
   }
 
   .panel-flat {
@@ -125,29 +130,29 @@ body {
     border-top: 0;
   }
 
-  /* ---- controls ------------------------------------------------------- */
+  /* ---- controls ----------------------------------------------------- */
 
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: var(--radius-sm);
+    gap: 7px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: var(--radius);
     border: 1px solid var(--cream-border);
     background: transparent;
-    color: var(--navy-soft);
-    font-size: 13px;
+    color: var(--navy);
+    font-size: 12.5px;
     font-weight: 500;
     line-height: 1;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
     white-space: nowrap;
   }
 
   .btn:hover:not(:disabled) {
     background: var(--cream-deep);
-    color: var(--navy);
+    border-color: var(--line-strong);
   }
 
   .btn:disabled {
@@ -156,31 +161,31 @@ body {
   }
 
   .btn-primary {
-    background: var(--marigold);
-    border-color: var(--marigold);
-    color: #08090b;
-    font-weight: 600;
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #f7f5f0;
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: var(--marigold-deep);
-    border-color: var(--marigold-deep);
-    color: #08090b;
+    background: #2b2d34;
+    border-color: #2b2d34;
+    color: #f7f5f0;
   }
 
   .btn-quiet {
     border-color: transparent;
-    color: var(--muted);
+    color: var(--navy-soft);
     padding: 0 8px;
   }
 
   .btn-quiet:hover:not(:disabled) {
     background: var(--cream-deep);
+    border-color: transparent;
     color: var(--navy);
   }
 
   .btn-danger {
-    border-color: color-mix(in srgb, var(--rust) 55%, transparent);
+    border-color: color-mix(in srgb, var(--rust) 45%, transparent);
     color: var(--rust);
   }
 
@@ -190,15 +195,15 @@ body {
 
   .field {
     width: 100%;
-    background: var(--cream);
+    background: var(--paper);
     border: 1px solid var(--cream-border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius);
     padding: 10px 12px;
-    font-size: 14px;
+    font-size: 13.5px;
     line-height: 1.6;
     color: var(--navy);
     outline: none;
-    transition: border-color 140ms ease;
+    transition: border-color 120ms ease;
   }
 
   .field::placeholder {
@@ -212,45 +217,41 @@ body {
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 22px;
-    padding: 0 8px;
-    border-radius: 999px;
+    gap: 5px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: var(--radius);
     border: 1px solid var(--cream-border);
-    background: var(--cream-deep);
-    font-family: var(--font-mono);
+    background: transparent;
+    font-family: var(--font-sans);
     font-size: 10px;
-    letter-spacing: 0.08em;
+    font-weight: 500;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--navy-soft);
   }
 
   .chip-ok {
-    border-color: color-mix(in srgb, var(--sage) 35%, transparent);
-    background: var(--sage-tint);
+    border-color: color-mix(in srgb, var(--sage) 40%, transparent);
     color: var(--sage);
   }
 
   .chip-bad {
-    border-color: color-mix(in srgb, var(--rust) 35%, transparent);
-    background: var(--rust-tint);
+    border-color: color-mix(in srgb, var(--rust) 40%, transparent);
     color: var(--rust);
   }
 
   .chip-accent {
-    border-color: color-mix(in srgb, var(--marigold) 40%, transparent);
-    background: var(--marigold-tint);
+    border-color: color-mix(in srgb, var(--marigold) 45%, transparent);
     color: var(--marigold);
   }
 
   .dot {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 999px;
     display: inline-block;
   }
-
-
 }
 
 /* ---- motion --------------------------------------------------------- */
@@ -284,33 +285,27 @@ body {
 
 /* ---- /studio -------------------------------------------------------- */
 
-/*
-  /studio is the first-build surface. Rather than rewrite 1700 lines, it inherits
-  these tokens and these four overrides pull it into the same language: no
-  pills, no white primary buttons (the token flip made navy near-white), and the
-  same accent for the one action that matters.
-*/
 .studio-scope .rounded-full {
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 .studio-scope .bg-navy {
-  background-color: var(--marigold);
-  color: #08090b;
+  background-color: var(--navy);
+  color: #f7f5f0;
 }
 
 .studio-scope .bg-navy.text-cream,
 .studio-scope .bg-navy .text-cream {
-  color: #08090b;
+  color: #f7f5f0;
 }
 
 .studio-scope .rounded-3xl,
 .studio-scope .rounded-2xl {
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 .studio-scope .studio-card {
   box-shadow: none;
   border: 1px solid var(--cream-border);
-  background: var(--paper);
+  background: transparent;
 }
