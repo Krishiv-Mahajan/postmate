@@ -96,3 +96,22 @@ describe("POST /api/demo/example", () => {
     expect(inventedJson.results[0].inserted.map((i) => i.token)).toContain("faster");
   });
 });
+
+describe("worked example on an instance that has never seen its page", () => {
+  it("restores the page and reports all nine sources", async () => {
+    const created = (await (await examplePost()).json()) as { interviewId: string; sources: number };
+    expect(created.sources).toBe(9);
+
+    const db = getDb();
+    const row = db.prepare("SELECT notes_page_id FROM interviews WHERE scheduled_for = ?").get(EXAMPLE_SLOT) as {
+      notes_page_id: string;
+    };
+    // Simulate what a cold instance looks like: the interview hydrated from the
+    // durable store, the page row it points at never did.
+    db.prepare("DELETE FROM note_pages WHERE id = ?").run(row.notes_page_id);
+
+    const repaired = (await (await examplePost()).json()) as { sources: number; note: string };
+    expect(repaired.sources).toBe(9);
+    expect(repaired.note).toContain("restored");
+  });
+});
